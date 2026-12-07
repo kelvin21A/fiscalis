@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep workspace domain validation and authenticated RPCs in `src/features/workspace`; routes compose the shared shell, so future tax modules remain independent.
+- Treat memberships as workspace-scoped roles and access grants as explicit organization-scoped permissions; RLS and composite foreign keys enforce isolation, not client filters.
+- Fetch private data through authenticated server functions and Query loaders under the client-only authenticated layout; never load private data from the public index.
+- Treat processing_tasks as a future queue/outbox contract; do not launch Node workers or PGMQ consumers in the edge runtime.

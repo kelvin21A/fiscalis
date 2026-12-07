@@ -1,23 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
-});
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { PublicWorkspace } from '@/features/workspace/workspace-view';
+import { pageHead } from '@/features/workspace/metadata';
+import { supabase } from '@/integrations/supabase/client';
+export const Route = createFileRoute('/')({ head: () => pageHead('Visão geral', 'Fiscalis: gestão de empresas e documentos fiscais para escritórios contábeis brasileiros.'), component: Index });
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  const navigate = useNavigate();
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => { if (data.user) void navigate({ to: '/dashboard', replace: true }); }); }, [navigate]);
+  return <PublicWorkspace />;
 }

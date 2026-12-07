@@ -1,0 +1,676 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      access_grants: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          grantee_tenant_id: string
+          id: string
+          organization_id: string
+          permission: string
+          revoked_at: string | null
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          grantee_tenant_id: string
+          id?: string
+          organization_id: string
+          permission?: string
+          revoked_at?: string | null
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          grantee_tenant_id?: string
+          id?: string
+          organization_id?: string
+          permission?: string
+          revoked_at?: string | null
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "access_grants_grantee_tenant_id_user_id_fkey"
+            columns: ["grantee_tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "access_grants_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      analysis_history: {
+        Row: {
+          created_at: string
+          document_id: string
+          engine_version: string | null
+          findings: NonNullable<Json>
+          id: string
+          organization_id: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_id: string
+          engine_version?: string | null
+          findings?: NonNullable<Json>
+          id?: string
+          organization_id: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          engine_version?: string | null
+          findings?: NonNullable<Json>
+          id?: string
+          organization_id?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analysis_history_tenant_id_organization_id_document_id_fkey"
+            columns: ["tenant_id", "organization_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_documents"
+            referencedColumns: ["tenant_id", "organization_id", "id"]
+          },
+        ]
+      }
+      audit_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          organization_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          organization_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          organization_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_events_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      client_organizations: {
+        Row: {
+          created_at: string
+          id: string
+          legal_name: string
+          status: string
+          tenant_id: string
+          trade_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          legal_name: string
+          status?: string
+          tenant_id: string
+          trade_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          legal_name?: string
+          status?: string
+          tenant_id?: string
+          trade_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_organizations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      establishments: {
+        Row: {
+          cnpj: string
+          created_at: string
+          id: string
+          municipality_code: string | null
+          name: string
+          organization_id: string
+          state_code: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj: string
+          created_at?: string
+          id?: string
+          municipality_code?: string | null
+          name: string
+          organization_id: string
+          state_code?: string | null
+          tenant_id: string
+        }
+        Update: {
+          cnpj?: string
+          created_at?: string
+          id?: string
+          municipality_code?: string | null
+          name?: string
+          organization_id?: string
+          state_code?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "establishments_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      fiscal_documents: {
+        Row: {
+          access_key: string | null
+          created_at: string
+          document_number: string | null
+          document_type: string
+          establishment_id: string | null
+          id: string
+          issued_at: string | null
+          organization_id: string
+          original_filename: string
+          sha256: string | null
+          status: string
+          storage_path: string
+          tenant_id: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_key?: string | null
+          created_at?: string
+          document_number?: string | null
+          document_type: string
+          establishment_id?: string | null
+          id?: string
+          issued_at?: string | null
+          organization_id: string
+          original_filename: string
+          sha256?: string | null
+          status?: string
+          storage_path: string
+          tenant_id: string
+          uploaded_by?: string
+        }
+        Update: {
+          access_key?: string | null
+          created_at?: string
+          document_number?: string | null
+          document_type?: string
+          establishment_id?: string | null
+          id?: string
+          issued_at?: string | null
+          organization_id?: string
+          original_filename?: string
+          sha256?: string | null
+          status?: string
+          storage_path?: string
+          tenant_id?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_documents_tenant_id_organization_id_establishment_i_fkey"
+            columns: ["tenant_id", "organization_id", "establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["tenant_id", "organization_id", "id"]
+          },
+          {
+            foreignKeyName: "fiscal_documents_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      memberships: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["membership_role"]
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["membership_role"]
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["membership_role"]
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      processing_tasks: {
+        Row: {
+          attempts: number
+          available_at: string
+          created_at: string
+          document_id: string | null
+          id: string
+          idempotency_key: string | null
+          last_error: string | null
+          locked_at: string | null
+          organization_id: string
+          payload: NonNullable<Json>
+          status: string
+          task_type: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          available_at?: string
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          idempotency_key?: string | null
+          last_error?: string | null
+          locked_at?: string | null
+          organization_id: string
+          payload?: NonNullable<Json>
+          status?: string
+          task_type: string
+          tenant_id: string
+        }
+        Update: {
+          attempts?: number
+          available_at?: string
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          idempotency_key?: string | null
+          last_error?: string | null
+          locked_at?: string | null
+          organization_id?: string
+          payload?: NonNullable<Json>
+          status?: string
+          task_type?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processing_tasks_tenant_id_organization_id_document_id_fkey"
+            columns: ["tenant_id", "organization_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_documents"
+            referencedColumns: ["tenant_id", "organization_id", "id"]
+          },
+          {
+            foreignKeyName: "processing_tasks_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          cest: string | null
+          created_at: string
+          description: string
+          gtin: string | null
+          id: string
+          internal_code: string | null
+          ncm: string | null
+          organization_id: string
+          tenant_id: string
+          unit: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cest?: string | null
+          created_at?: string
+          description: string
+          gtin?: string | null
+          id?: string
+          internal_code?: string | null
+          ncm?: string | null
+          organization_id: string
+          tenant_id: string
+          unit?: string | null
+        }
+        Update: {
+          cest?: string | null
+          created_at?: string
+          description?: string
+          gtin?: string | null
+          id?: string
+          internal_code?: string | null
+          ncm?: string | null
+          organization_id?: string
+          tenant_id?: string
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          internal_code: string | null
+          nbs: string | null
+          organization_id: string
+          reference_municipality: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          internal_code?: string | null
+          nbs?: string | null
+          organization_id: string
+          reference_municipality?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          internal_code?: string | null
+          nbs?: string | null
+          organization_id?: string
+          reference_municipality?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "services_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          kind: Database["public"]["Enums"]["workspace_kind"]
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          kind: Database["public"]["Enums"]["workspace_kind"]
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["workspace_kind"]
+          name?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      can_access_fiscal_path: {
+        Args: { path: string; writing?: boolean }
+        Returns: boolean
+      }
+      can_access_organization: {
+        Args: { o: string; t: string; writing?: boolean }
+        Returns: boolean
+      }
+      create_workspace: {
+        Args: {
+          workspace_name: string
+          workspace_type: Database["public"]["Enums"]["workspace_kind"]
+        }
+        Returns: string
+      }
+      is_workspace_member: {
+        Args: { management?: boolean; t: string }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      membership_role: "owner" | "admin" | "analyst" | "client"
+      workspace_kind: "accounting_office" | "company"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      membership_role: ["owner", "admin", "analyst", "client"],
+      workspace_kind: ["accounting_office", "company"],
+    },
+  },
+} as const
