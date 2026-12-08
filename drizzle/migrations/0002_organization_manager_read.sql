@@ -1,0 +1,2 @@
+CREATE POLICY organization_manager_read ON public.client_organizations FOR SELECT TO authenticated USING (public.is_workspace_member(tenant_id, true));
+COMMENT ON POLICY organization_manager_read ON public.client_organizations IS 'Direct membership read path permits INSERT RETURNING without requiring a table lookup of a newly inserted organization; client access remains grant-scoped.';

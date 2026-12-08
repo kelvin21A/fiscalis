@@ -15,6 +15,13 @@
       "when": 1796649364978,
       "tag": "0001_basic_user_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796725176439,
+      "tag": "0002_organization_manager_read",
+      "breakpoints": true
     }
   ]
 }

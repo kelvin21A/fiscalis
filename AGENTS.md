@@ -34,3 +34,4 @@ use the editor.
 - Treat memberships as workspace-scoped roles and access grants as explicit organization-scoped permissions; RLS and composite foreign keys enforce isolation, not client filters.
 - Fetch private data through authenticated server functions and Query loaders under the client-only authenticated layout; never load private data from the public index.
 - Treat processing_tasks as a future queue/outbox contract; do not launch Node workers or PGMQ consumers in the edge runtime.
+- Keep profile edits in the workspace feature, deriving the profile ID from authenticated context rather than input; personal preferences never assign access roles.
