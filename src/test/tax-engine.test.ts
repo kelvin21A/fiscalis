@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { isValidCnpj } from '@/features/workspace/cnpj';
+import { calculateExplicit, calculateSimples } from '@/features/workspace/tax-engine';
+import { organizationSchema, profileSchema } from '@/features/workspace/schemas';
+const scope = { tenantId: '313f27ee-1364-46dc-a8da-929e9a627526', organizationId: '413f27ee-1364-46dc-a8da-929e9a627526', establishmentId: '513f27ee-1364-46dc-a8da-929e9a627526' };
+const ordinary = { ...scope, period: '2026-12', annex: 'I' as const, revenue: '10000.00', exclusions: '0', rbt12: '180000', payroll12: '0', factorR: false, standardCase: true as const };
+describe('CNPJ and fiscal calculation rules', () => {
+  it('requires a valid CNPJ to register a company', () => { expect(organizationSchema.safeParse({ tenantId: scope.tenantId, legalName: 'Empresa', tradeName: '' }).success).toBe(false); });
+  it('validates numeric CNPJ check digits', () => { expect(isValidCnpj('11.222.333/0001-81')).toBe(true); expect(isValidCnpj('11.222.333/0001-82')).toBe(false); expect(isValidCnpj('00.000.000/0000-00')).toBe(false); });
+  it('supports the official alphanumeric example', () => { expect(isValidCnpj('12.ABC.345/01DE-35')).toBe(true); expect(isValidCnpj('12ABC34501DE34')).toBe(false); });
+  it('calculates exclusions, base reduction and credits using decimal arithmetic', () => { expect(calculateExplicit({ ...scope, period:'2026-12', tax:'ICMS', revenue:'1000', exclusions:'100', reduction:'20', rate:'18', credits:'29.60', source:'Regra informada' })).toEqual({ base:'720.00', gross:'129.60', due:'100.00' }); });
+  it('does not generate negative tax payable from credits', () => { expect(calculateExplicit({ ...scope, period:'2026-12', tax:'ICMS', revenue:'1', exclusions:'0', reduction:'0', rate:'10', credits:'1', source:'Regra informada' }).due).toBe('0.00'); });
+  it('rejects exclusions greater than revenue', () => { expect(() => calculateSimples({ ...ordinary, exclusions:'10001' })).toThrow(); });
+  it('uses annex I first bracket at its exact upper bound', () => { expect(calculateSimples(ordinary)).toMatchObject({ bracket:1, nominalPercent:4, deduction:'0.00', due:'400.00' }); });
+  it('moves to the second bracket one cent above the boundary', () => { expect(calculateSimples({ ...ordinary, rbt12:'180000.01' })).toMatchObject({ bracket:2, nominalPercent:7.3, deduction:'5940.00' }); });
+  it('deducts the fixed amount before applying the effective rate', () => { expect(calculateSimples({ ...ordinary, rbt12:'360000', revenue:'30000' })).toMatchObject({ effectivePercent:5.65, due:'1695.00' }); });
+  it.each([['I','9600.00'],['II','9845.00'],['III','13910.00'],['IV','11795.00'],['V','17550.00']] as const)('uses the official fifth bracket for annex %s', (annex, due) => { expect(calculateSimples({ ...ordinary, annex, rbt12:'1800000.01', revenue:'100000' }).due).toBe(due); });
+  it('uses annex III at a factor R of exactly 28 percent', () => { expect(calculateSimples({ ...ordinary, annex:'V', factorR:true, payroll12:'50400' })).toMatchObject({ annex:'III', due:'600.00', factorRPercent:28 }); });
+  it('uses annex V immediately below the factor R threshold', () => { expect(calculateSimples({ ...ordinary, annex:'III', factorR:true, payroll12:'50399.99' })).toMatchObject({ annex:'V', due:'1550.00' }); });
+  it('blocks RBT12 above the ordinary scope', () => { expect(() => calculateSimples({ ...ordinary, rbt12:'3600000.01' })).toThrow(); });
+  it('blocks unconfirmed exceptional cases', () => { expect(() => calculateSimples({ ...ordinary, standardCase:false } as never)).toThrow(); });
+  it('blocks periods outside the versioned legal rules', () => { expect(() => calculateSimples({ ...ordinary, period:'2027-01' })).toThrow(); });
+});

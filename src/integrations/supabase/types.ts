@@ -193,6 +193,57 @@ export type Database = {
           },
         ]
       }
+      establishment_fiscal_profiles: {
+        Row: {
+          cnae: string
+          created_at: string
+          effective_from: string
+          establishment_id: string
+          id: string
+          municipality_code: string
+          organization_id: string
+          regime: string
+          source: string
+          state_code: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnae: string
+          created_at?: string
+          effective_from: string
+          establishment_id: string
+          id?: string
+          municipality_code: string
+          organization_id: string
+          regime: string
+          source: string
+          state_code: string
+          tenant_id: string
+        }
+        Update: {
+          cnae?: string
+          created_at?: string
+          effective_from?: string
+          establishment_id?: string
+          id?: string
+          municipality_code?: string
+          organization_id?: string
+          regime?: string
+          source?: string
+          state_code?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "establishment_fiscal_profiles_tenant_id_organization_id_es_fkey"
+            columns: ["tenant_id", "organization_id", "establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["tenant_id", "organization_id", "id"]
+          },
+        ]
+      }
       establishments: {
         Row: {
           cnpj: string
@@ -514,6 +565,115 @@ export type Database = {
           },
         ]
       }
+      tax_calculations: {
+        Row: {
+          amount_due: number
+          annex: string | null
+          bracket: number | null
+          calculation_base: number
+          calculation_kind: string
+          created_at: string
+          created_by: string
+          credits: number
+          deduction: number | null
+          engine_version: string
+          establishment_id: string
+          exclusions: number
+          factor_r_applied: boolean | null
+          gross_tax: number
+          id: string
+          nominal_percent: number | null
+          organization_id: string
+          payroll12: number | null
+          period: string
+          profile_id: string
+          profile_snapshot: NonNullable<Json>
+          rate_percent: number
+          rbt12: number | null
+          reduction_percent: number
+          revenue: number
+          source: string
+          tax_name: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_due: number
+          annex?: string | null
+          bracket?: number | null
+          calculation_base: number
+          calculation_kind?: string
+          created_at?: string
+          created_by: string
+          credits: number
+          deduction?: number | null
+          engine_version?: string
+          establishment_id: string
+          exclusions: number
+          factor_r_applied?: boolean | null
+          gross_tax: number
+          id?: string
+          nominal_percent?: number | null
+          organization_id: string
+          payroll12?: number | null
+          period: string
+          profile_id: string
+          profile_snapshot: NonNullable<Json>
+          rate_percent: number
+          rbt12?: number | null
+          reduction_percent: number
+          revenue: number
+          source: string
+          tax_name: string
+          tenant_id: string
+        }
+        Update: {
+          amount_due?: number
+          annex?: string | null
+          bracket?: number | null
+          calculation_base?: number
+          calculation_kind?: string
+          created_at?: string
+          created_by?: string
+          credits?: number
+          deduction?: number | null
+          engine_version?: string
+          establishment_id?: string
+          exclusions?: number
+          factor_r_applied?: boolean | null
+          gross_tax?: number
+          id?: string
+          nominal_percent?: number | null
+          organization_id?: string
+          payroll12?: number | null
+          period?: string
+          profile_id?: string
+          profile_snapshot?: NonNullable<Json>
+          rate_percent?: number
+          rbt12?: number | null
+          reduction_percent?: number
+          revenue?: number
+          source?: string
+          tax_name?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_calculations_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "establishment_fiscal_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tax_calculations_tenant_id_organization_id_establishment_i_fkey"
+            columns: ["tenant_id", "organization_id", "establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["tenant_id", "organization_id", "id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           created_at: string
@@ -563,6 +723,48 @@ export type Database = {
         Args: { management?: boolean; t: string }
         Returns: boolean
       }
+      register_company_with_cnpj: {
+        Args: {
+          cnpj: string
+          legal_name: string
+          t: string
+          trade_name: string
+        }
+        Returns: string
+      }
+      simulate_simples: {
+        Args: {
+          calculation_period: string
+          e: string
+          exclusions_value: number
+          o: string
+          ordinary_case: boolean
+          payroll_value: number
+          rbt_value: number
+          requested_annex: string
+          revenue_value: number
+          t: string
+          use_factor_r: boolean
+        }
+        Returns: string
+      }
+      simulate_tax: {
+        Args: {
+          calculation_period: string
+          credit_value: number
+          e: string
+          exclusions_value: number
+          o: string
+          rate: number
+          reduction: number
+          reference_source: string
+          revenue_value: number
+          t: string
+          tax: string
+        }
+        Returns: string
+      }
+      valid_cnpj: { Args: { value: string }; Returns: boolean }
     }
     Enums: {
       membership_role: "owner" | "admin" | "analyst" | "client"

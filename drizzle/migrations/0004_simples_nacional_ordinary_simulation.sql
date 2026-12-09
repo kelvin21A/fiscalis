@@ -1,0 +1,23 @@
+ALTER TABLE public.tax_calculations ADD COLUMN calculation_kind text NOT NULL DEFAULT 'explicit', ADD COLUMN rbt12 numeric(16,2), ADD COLUMN payroll12 numeric(16,2), ADD COLUMN annex text, ADD COLUMN bracket integer, ADD COLUMN nominal_percent numeric(9,4), ADD COLUMN deduction numeric(16,2), ADD COLUMN factor_r_applied boolean;
+CREATE OR REPLACE FUNCTION public.simulate_simples(t uuid,o uuid,e uuid,calculation_period date,requested_annex text,revenue_value numeric,exclusions_value numeric,rbt_value numeric,payroll_value numeric,use_factor_r boolean,ordinary_case boolean) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE p public.establishment_fiscal_profiles; cnpj_value text; a text; b integer; nominal numeric; deduct numeric; effective numeric; base numeric; due numeric; result_id uuid;
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.can_access_organization(t,o,true) THEN RAISE EXCEPTION 'Sem permissão para calcular'; END IF;
+ IF ordinary_case IS DISTINCT FROM true OR use_factor_r IS NULL OR requested_annex IS NULL OR requested_annex NOT IN ('I','II','III','IV','V') OR (use_factor_r AND requested_annex NOT IN ('III','V')) OR calculation_period IS NULL OR calculation_period NOT BETWEEN '2018-01-01'::date AND '2026-12-01'::date OR extract(day FROM calculation_period)<>1 OR rbt_value IS NULL OR rbt_value<=0 OR rbt_value>3600000 OR payroll_value IS NULL OR payroll_value NOT BETWEEN 0 AND 999999999999.99 OR revenue_value IS NULL OR revenue_value NOT BETWEEN 0 AND 999999999999.99 OR exclusions_value IS NULL OR exclusions_value NOT BETWEEN 0 AND revenue_value OR revenue_value<>round(revenue_value,2) OR exclusions_value<>round(exclusions_value,2) OR rbt_value<>round(rbt_value,2) OR payroll_value<>round(payroll_value,2) THEN RAISE EXCEPTION 'Cenário ou valores fora do escopo da simulação ordinária'; END IF;
+ SELECT cnpj INTO cnpj_value FROM public.establishments WHERE tenant_id=t AND organization_id=o AND id=e;
+ IF NOT coalesce(public.valid_cnpj(cnpj_value),false) THEN RAISE EXCEPTION 'Cadastre um CNPJ válido antes de calcular'; END IF;
+ SELECT * INTO p FROM public.establishment_fiscal_profiles WHERE tenant_id=t AND organization_id=o AND establishment_id=e AND effective_from<=calculation_period ORDER BY effective_from DESC LIMIT 1;
+ IF p.id IS NULL OR p.regime<>'simples_nacional' THEN RAISE EXCEPTION 'É necessário um perfil vigente no Simples Nacional'; END IF;
+ a := CASE WHEN use_factor_r THEN CASE WHEN payroll_value*100>=rbt_value*28 THEN 'III' ELSE 'V' END ELSE requested_annex END;
+ b := CASE WHEN rbt_value<=180000 THEN 1 WHEN rbt_value<=360000 THEN 2 WHEN rbt_value<=720000 THEN 3 WHEN rbt_value<=1800000 THEN 4 ELSE 5 END;
+ nominal := CASE a WHEN 'I' THEN (ARRAY[4,7.3,9.5,10.7,14.3]::numeric[])[b] WHEN 'II' THEN (ARRAY[4.5,7.8,10,11.2,14.7]::numeric[])[b] WHEN 'III' THEN (ARRAY[6,11.2,13.5,16,21]::numeric[])[b] WHEN 'IV' THEN (ARRAY[4.5,9,10.2,14,22]::numeric[])[b] WHEN 'V' THEN (ARRAY[15.5,18,19.5,20.5,23]::numeric[])[b] END;
+ deduct := CASE a WHEN 'I' THEN (ARRAY[0,5940,13860,22500,87300]::numeric[])[b] WHEN 'II' THEN (ARRAY[0,5940,13860,22500,85500]::numeric[])[b] WHEN 'III' THEN (ARRAY[0,9360,17640,35640,125640]::numeric[])[b] WHEN 'IV' THEN (ARRAY[0,8100,12420,39780,183780]::numeric[])[b] WHEN 'V' THEN (ARRAY[0,4500,9900,17100,62100]::numeric[])[b] END;
+ effective := (rbt_value*nominal/100-deduct)/rbt_value;
+ base := revenue_value-exclusions_value;
+ due := round(base*effective,2);
+ INSERT INTO public.tax_calculations(tenant_id,organization_id,establishment_id,profile_id,period,tax_name,revenue,exclusions,reduction_percent,rate_percent,credits,calculation_base,gross_tax,amount_due,source,profile_snapshot,created_by,engine_version,calculation_kind,rbt12,payroll12,annex,bracket,nominal_percent,deduction,factor_r_applied)
+ VALUES(t,o,e,p.id,calculation_period,'Simples Nacional',revenue_value,exclusions_value,0,round(effective*100,4),0,base,due,due,'LC 123/2006, art. 18 e anexos I–V; LC 155/2016. https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',to_jsonb(p)||jsonb_build_object('cnpj',cnpj_value,'ordinary_case',true,'requested_annex',requested_annex),auth.uid(),'simples-ordinary-2018-v1','simples',rbt_value,payroll_value,a,b,nominal,deduct,use_factor_r) RETURNING id INTO result_id;
+ RETURN result_id;
+END $$;
+REVOKE ALL ON FUNCTION public.simulate_simples(uuid,uuid,uuid,date,text,numeric,numeric,numeric,numeric,boolean,boolean) FROM public,anon;
+GRANT EXECUTE ON FUNCTION public.simulate_simples(uuid,uuid,uuid,date,text,numeric,numeric,numeric,numeric,boolean,boolean) TO authenticated;

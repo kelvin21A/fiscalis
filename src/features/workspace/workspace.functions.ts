@@ -12,7 +12,7 @@ export const loadWorkspace = createServerFn({ method: 'GET' }).middleware([requi
   const selected = workspaces?.find((w) => w.id === data.tenantId) ?? workspaces?.[0] ?? null;
   if (!selected) return { workspaces: workspaces ?? [], selected: null, organizations: [], documents: [], tasks: [], audit: [], productCount: 0, serviceCount: 0, establishmentCount: 0, userEmail: String(context.claims['email'] ?? ''), displayName };
   const [organizations, documents, tasks, audit, products, services, establishments] = await Promise.all([
-    db.from('client_organizations').select('id,legal_name,trade_name,status,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }),
+    db.from('client_organizations').select('id,legal_name,trade_name,status,created_at,establishments(id,cnpj,name)').eq('tenant_id', selected.id).order('created_at', { ascending: false }),
     db.from('fiscal_documents').select('id,original_filename,document_type,status,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }).limit(8),
     db.from('processing_tasks').select('id,task_type,status,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }).limit(8),
     db.from('audit_events').select('id,action,entity_type,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }).limit(12),
@@ -29,7 +29,7 @@ export const createWorkspace = createServerFn({ method: 'POST' }).middleware([re
   return result.data;
 });
 export const createOrganization = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(organizationSchema).handler(async ({ data, context }) => {
-  const result = await context.supabase.from('client_organizations').insert({ tenant_id: data.tenantId, legal_name: data.legalName, trade_name: data.tradeName || null }).select('id').single();
+  const result = await context.supabase.rpc('register_company_with_cnpj', { t: data.tenantId, legal_name: data.legalName, trade_name: data.tradeName, cnpj: data.cnpj });
   if (result.error) throw new Error('Não foi possível cadastrar a empresa. Verifique sua permissão no ambiente.');
   return result.data;
 });

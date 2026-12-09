@@ -22,6 +22,20 @@
       "when": 1796725176439,
       "tag": "0002_organization_manager_read",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796818159672,
+      "tag": "0003_fiscal_profiles_and_calculation_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796818251039,
+      "tag": "0004_simples_nacional_ordinary_simulation",
+      "breakpoints": true
     }
   ]
 }
