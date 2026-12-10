@@ -35,3 +35,5 @@ use the editor.
 - Fetch private data through authenticated server functions and Query loaders under the client-only authenticated layout; never load private data from the public index.
 - Treat processing_tasks as a future queue/outbox contract; do not launch Node workers or PGMQ consumers in the edge runtime.
 - Keep profile edits in the workspace feature, deriving the profile ID from authenticated context rather than input; personal preferences never assign access roles.
+- Load the fiscal screen through the authenticated workspace loader and prefetch its fiscal query for the resolved workspace, so selections and private data stay aligned.
+- Keep tax simulations explicitly versioned and scoped, with decimal arithmetic tests and persisted calculation/profile snapshots, so unsupported cases never appear as official tax assessments.

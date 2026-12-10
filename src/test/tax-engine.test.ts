@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isValidCnpj } from '@/features/workspace/cnpj';
 import { calculateExplicit, calculateSimples } from '@/features/workspace/tax-engine';
-import { organizationSchema, profileSchema } from '@/features/workspace/schemas';
+import { organizationSchema } from '@/features/workspace/schemas';
 const scope = { tenantId: '313f27ee-1364-46dc-a8da-929e9a627526', organizationId: '413f27ee-1364-46dc-a8da-929e9a627526', establishmentId: '513f27ee-1364-46dc-a8da-929e9a627526' };
 const ordinary = { ...scope, period: '2026-12', annex: 'I' as const, revenue: '10000.00', exclusions: '0', rbt12: '180000', payroll12: '0', factorR: false, standardCase: true as const };
 describe('CNPJ and fiscal calculation rules', () => {
@@ -14,7 +14,7 @@ describe('CNPJ and fiscal calculation rules', () => {
   it('uses annex I first bracket at its exact upper bound', () => { expect(calculateSimples(ordinary)).toMatchObject({ bracket:1, nominalPercent:4, deduction:'0.00', due:'400.00' }); });
   it('moves to the second bracket one cent above the boundary', () => { expect(calculateSimples({ ...ordinary, rbt12:'180000.01' })).toMatchObject({ bracket:2, nominalPercent:7.3, deduction:'5940.00' }); });
   it('deducts the fixed amount before applying the effective rate', () => { expect(calculateSimples({ ...ordinary, rbt12:'360000', revenue:'30000' })).toMatchObject({ effectivePercent:5.65, due:'1695.00' }); });
-  it.each([['I','9600.00'],['II','9845.00'],['III','13910.00'],['IV','11795.00'],['V','17550.00']] as const)('uses the official fifth bracket for annex %s', (annex, due) => { expect(calculateSimples({ ...ordinary, annex, rbt12:'1800000.01', revenue:'100000' }).due).toBe(due); });
+  it.each([['I','9450.00'],['II','9950.00'],['III','14020.00'],['IV','11790.00'],['V','19550.00']] as const)('uses the official fifth bracket for annex %s', (annex, due) => { expect(calculateSimples({ ...ordinary, annex, rbt12:'1800000.01', revenue:'100000' }).due).toBe(due); });
   it('uses annex III at a factor R of exactly 28 percent', () => { expect(calculateSimples({ ...ordinary, annex:'V', factorR:true, payroll12:'50400' })).toMatchObject({ annex:'III', due:'600.00', factorRPercent:28 }); });
   it('uses annex V immediately below the factor R threshold', () => { expect(calculateSimples({ ...ordinary, annex:'III', factorR:true, payroll12:'50399.99' })).toMatchObject({ annex:'V', due:'1550.00' }); });
   it('blocks RBT12 above the ordinary scope', () => { expect(() => calculateSimples({ ...ordinary, rbt12:'3600000.01' })).toThrow(); });

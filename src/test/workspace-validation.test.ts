@@ -14,6 +14,6 @@ describe('Workspace foundation', () => {
     expect(profileSchema.parse({ displayName: '  Ana Silva  ', role: 'owner', id: 'other-user' })).toEqual({ displayName: 'Ana Silva' });
   });
   it('does not invent tax classifications in company registration', () => {
-    expect(organizationSchema.parse({ tenantId: '313f27ee-1364-46dc-a8da-929e9a627526', legalName: 'Empresa', tradeName: '', ncm: '00000000' })).toEqual({ tenantId: '313f27ee-1364-46dc-a8da-929e9a627526', legalName: 'Empresa', tradeName: '' });
+    expect(organizationSchema.parse({ tenantId: '313f27ee-1364-46dc-a8da-929e9a627526', legalName: 'Empresa', tradeName: '', cnpj: '11.222.333/0001-81', ncm: '00000000' })).toEqual({ tenantId: '313f27ee-1364-46dc-a8da-929e9a627526', legalName: 'Empresa', tradeName: '', cnpj: '11222333000181' });
   });
 });

@@ -36,6 +36,13 @@
       "when": 1796818251039,
       "tag": "0004_simples_nacional_ordinary_simulation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796902419793,
+      "tag": "0005_fix_company_cnpj_parameter_resolution",
+      "breakpoints": true
     }
   ]
 }

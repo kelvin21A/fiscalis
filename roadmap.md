@@ -12,3 +12,8 @@
 - [ ] Verificar cadastro, cálculo, limites e isolamento com testes.
 - [ ] Implementar regras específicas de apuração após definição do regime prioritário.
 - [ ] Priorizar Simples Nacional: cálculo por anexo, faixa de RBT12 e parcela a deduzir; bloquear cenários fora do escopo.
+
+# Conclusão e cooperação
+- [ ] Concluir a página fiscal e o cadastro obrigatório de CNPJ.
+- [ ] Validar o fluxo autenticado de perfil, simulação e histórico.
+- [ ] Documentar cooperação com IA externa sem expor dados fiscais ou credenciais.
