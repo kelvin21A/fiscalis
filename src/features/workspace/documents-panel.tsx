@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { MAX_FISCAL_XML_BYTES, type ParsedFiscalDocument } from "./document-schemas";
 import { normalizeCnpj } from "./cnpj";
 import { parseNfeXml } from "./nfe-parser";
+import { SefazStatusBadge } from "./sefaz-status-badge";
 import { uploadFiscalXml } from "./documents.functions";
 import type { WorkspaceData } from "./queries";
 
@@ -166,6 +167,10 @@ export function DocumentsPanel({
           <h2>Importar NF-e / NFC-e</h2>
           <p>O estabelecimento é identificado pelo CNPJ do emitente ou destinatário.</p>
         </div>
+        <SefazStatusBadge
+          uf={selectedEstablishment?.state_code}
+          documentType={parsed?.documentType ?? "nfe"}
+        />
       </div>
       <form className="form-stack" onSubmit={(event) => void onSubmit(event)}>
         <label>

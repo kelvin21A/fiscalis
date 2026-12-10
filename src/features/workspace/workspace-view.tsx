@@ -42,6 +42,7 @@ import { workspaceQuery, emptyWorkspace, type WorkspaceData } from "./queries";
 import { ProfileForm } from "./profile-form";
 import { FiscalPanel } from "./fiscal-panel";
 import { DocumentsPanel } from "./documents-panel";
+import { SefazStatusBadge } from "./sefaz-status-badge";
 import { formatCnpj } from "./cnpj";
 import { organizationSchema } from "./schemas";
 
@@ -136,6 +137,13 @@ export function WorkspaceView({
   const addWorkspace = useServerFn(createWorkspace);
   const addCompany = useServerFn(createOrganization);
   const selected = data.selected;
+  const statusOrganization =
+    data.organizations.find((organization) => organization.id === companyId) ??
+    data.organizations[0];
+  const statusEstablishment =
+    statusOrganization?.establishments.find(
+      (establishment) => establishment.id === establishmentId,
+    ) ?? statusOrganization?.establishments[0];
   const action = () => {
     if (!signedIn) {
       void navigate({ to: "/auth" });
@@ -289,6 +297,23 @@ export function WorkspaceView({
                 <Button key={n.section} variant="ghost" asChild className={className}>
                   <Link
                     to="/documents"
+                    search={{
+                      workspace: selected?.id,
+                      company: companyId,
+                      establishment: establishmentId,
+                    }}
+                    onClick={() => setMobile(false)}
+                  >
+                    {content}
+                  </Link>
+                </Button>
+              );
+            }
+            if (n.section === "overview") {
+              return (
+                <Button key={n.section} variant="ghost" asChild className={className}>
+                  <Link
+                    to="/dashboard"
                     search={{
                       workspace: selected?.id,
                       company: companyId,
@@ -458,6 +483,20 @@ export function WorkspaceView({
                       : "Empresa independente"}
                   </span>
                 </div>
+              )}
+              {selected && statusEstablishment && (
+                <section className="data-section mt-5">
+                  <div className="section-head">
+                    <div>
+                      <h2>Disponibilidade SEFAZ</h2>
+                      <p>
+                        {statusEstablishment.name} · UF{" "}
+                        {statusEstablishment.state_code ?? "não informada"}
+                      </p>
+                    </div>
+                    <SefazStatusBadge uf={statusEstablishment.state_code} />
+                  </div>
+                </section>
               )}
               <div className="metric-grid">
                 {[
