@@ -25,6 +25,7 @@ import {
   FolderOpen,
   Layers3,
   CheckCircle2,
+  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,16 +44,18 @@ import { ProfileForm } from "./profile-form";
 import { FiscalPanel } from "./fiscal-panel";
 import { DocumentsPanel } from "./documents-panel";
 import { SefazStatusBadge } from "./sefaz-status-badge";
+import { ToolsPanel } from "./tools-panel";
 import { formatCnpj } from "./cnpj";
 import { organizationSchema } from "./schemas";
 
 export type WorkspaceSection =
-  "overview" | "companies" | "documents" | "catalog" | "activity" | "settings" | "fiscal";
+  "overview" | "companies" | "documents" | "catalog" | "activity" | "settings" | "fiscal" | "tools";
 const navigation = [
   { title: "Visão geral", icon: LayoutDashboard, to: "/dashboard", section: "overview" },
   { title: "Empresas", icon: Building2, to: "/companies", section: "companies" },
   { title: "Cadastro e cálculos", icon: FlaskConical, to: "/fiscal", section: "fiscal" },
   { title: "Documentos fiscais", icon: FileText, to: "/documents", section: "documents" },
+  { title: "Ferramentas fiscais", icon: Wrench, to: "/tools", section: "tools" },
   { title: "Produtos e serviços", icon: Package, to: "/catalog", section: "catalog" },
   { title: "Atividade e auditoria", icon: Activity, to: "/activity", section: "activity" },
 ] as const;
@@ -64,6 +67,7 @@ const titles: Record<WorkspaceSection, string> = {
   activity: "Atividade e auditoria",
   settings: "Ambientes de trabalho",
   fiscal: "Cadastro e cálculos tributários",
+  tools: "Ferramentas fiscais",
 };
 export function Brand() {
   return (
@@ -326,6 +330,23 @@ export function WorkspaceView({
                 </Button>
               );
             }
+            if (n.section === "tools") {
+              return (
+                <Button key={n.section} variant="ghost" asChild className={className}>
+                  <Link
+                    to="/tools"
+                    search={{
+                      workspace: selected?.id,
+                      company: companyId,
+                      establishment: establishmentId,
+                    }}
+                    onClick={() => setMobile(false)}
+                  >
+                    {content}
+                  </Link>
+                </Button>
+              );
+            }
             return (
               <Button key={n.section} variant="ghost" asChild className={className}>
                 <Link
@@ -439,7 +460,9 @@ export function WorkspaceView({
                           ? "Histórico de ações e tarefas do seu ambiente."
                           : section === "fiscal"
                             ? "Estabelecimentos, vigências e memórias de cálculo."
-                            : "Gerencie os ambientes aos quais você tem acesso."}
+                            : section === "tools"
+                              ? "Consulte CNPJs, valide certificados, monitore a SEFAZ e importe XMLs."
+                              : "Gerencie os ambientes aos quais você tem acesso."}
               </p>
             </div>
             {["overview", "companies", "settings"].includes(section) && (
@@ -813,6 +836,20 @@ export function WorkspaceView({
               <Empty
                 title="Nenhum ambiente selecionado"
                 detail="Crie um ambiente e cadastre sua primeira empresa."
+              />
+            ))}
+          {section === "tools" &&
+            (selected ? (
+              <ToolsPanel
+                tenantId={selected.id}
+                organizations={data.organizations}
+                initialCompanyId={companyId}
+                initialEstablishmentId={establishmentId}
+              />
+            ) : (
+              <Empty
+                title="Nenhum ambiente selecionado"
+                detail="Crie um ambiente e cadastre uma empresa para acessar as ferramentas fiscais."
               />
             ))}
           {section === "catalog" && (

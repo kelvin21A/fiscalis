@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useServerFn } from "@tanstack/react-start";
-import { getSefazStatus, type SefazStatusResponse } from "./sefaz.functions";
-import { isFederativeUnit, type HealthStatus, type ServiceKind } from "./sefaz-monitor";
+import type { SefazStatusResponse } from "./sefaz.functions";
+import type { HealthStatus, ServiceKind } from "./sefaz-monitor";
+import { useSefazStatus } from "./use-sefaz-status";
 
 const serviceLabels: Record<ServiceKind, string> = {
   autorizacao: "Autorização",
@@ -46,43 +45,7 @@ export function SefazStatusBadge({
   uf: string | null | undefined;
   documentType?: "nfe" | "nfce";
 }) {
-  const queryStatus = useServerFn(getSefazStatus);
-  const [result, setResult] = useState<SefazStatusResponse | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const refresh = useCallback(async () => {
-    if (!uf || !isFederativeUnit(uf.toUpperCase())) {
-      setResult(null);
-      setError("");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const current = await queryStatus({
-        data: { uf: uf.toUpperCase(), documentType },
-      });
-      setResult(current);
-      setError("");
-    } catch (requestError) {
-      setResult(null);
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "Não foi possível consultar o monitor oficial.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [documentType, queryStatus, uf]);
-
-  useEffect(() => {
-    void refresh();
-    if (!uf || !isFederativeUnit(uf.toUpperCase())) return;
-    const timer = window.setInterval(() => void refresh(), 60_000);
-    return () => window.clearInterval(timer);
-  }, [refresh, uf]);
+  const { result, error, loading } = useSefazStatus(uf, documentType);
 
   const currentStatus = overallStatus(result);
   const label = !uf
