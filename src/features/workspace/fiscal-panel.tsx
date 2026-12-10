@@ -90,8 +90,8 @@ export function FiscalPanel({
   const [publicCnpjData, setPublicCnpjData] = useState<PublicCnpjData | null>(null);
   const [lookupBusy, setLookupBusy] = useState(false);
   useEffect(() => {
-    if (initialCompanyId) setOrganizationId(initialCompanyId);
-    if (initialEstablishmentId) setEstablishmentId(initialEstablishmentId);
+    setOrganizationId(initialCompanyId ?? "");
+    setEstablishmentId(initialEstablishmentId ?? "");
   }, [initialCompanyId, initialEstablishmentId]);
   const company = organizations.find((o) => o.id === organizationId) ?? organizations[0];
   const establishments = data.establishments.filter((e) => e.organization_id === company?.id);

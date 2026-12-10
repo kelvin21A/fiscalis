@@ -24,10 +24,12 @@ export function CertificatePanel({
   tenantId,
   organizationId,
   establishment,
+  onValidated,
 }: {
   tenantId: string;
   organizationId: string;
   establishment: { id: string; cnpj: string; name: string };
+  onValidated?: (metadata: CertificateMetadata) => void;
 }) {
   const validateCertificate = useServerFn(validateA1Certificate);
   const [file, setFile] = useState<File | null>(null);
@@ -67,6 +69,7 @@ export function CertificatePanel({
         },
       });
       setMetadata(result);
+      onValidated?.(result);
       setFile(null);
       form.reset();
     } catch (validationError) {

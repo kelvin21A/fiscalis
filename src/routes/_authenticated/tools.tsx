@@ -13,10 +13,7 @@ export const Route = createFileRoute("/_authenticated/tools")({
   loaderDeps: ({ search }) => ({ tenantId: search.workspace ?? null }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(workspaceQuery(deps.tenantId)),
   head: () =>
-    pageHead(
-      "Ferramentas fiscais",
-      "Consulta pública de CNPJ, validação A1, monitor SEFAZ e importação de XML fiscal.",
-    ),
+    pageHead("Ferramentas fiscais", "Monitor de disponibilidade SEFAZ e consulta pública de CNPJ."),
   component: Page,
 });
 

@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { workspaceSchema, organizationSchema, workspaceSelectionSchema, profileSchema } from './schemas';
+import { workspaceSchema, organizationSchema, workspaceSelectionSchema, profileSchema, establishmentLocationSchema } from './schemas';
 
 export const loadWorkspace = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(workspaceSelectionSchema).handler(async ({ data, context }) => {
   const db = context.supabase;
@@ -32,6 +32,11 @@ export const createOrganization = createServerFn({ method: 'POST' }).middleware(
   const result = await context.supabase.rpc('register_company_with_cnpj', { t: data.tenantId, legal_name: data.legalName, trade_name: data.tradeName, cnpj: data.cnpj });
   if (result.error) throw new Error('Não foi possível cadastrar a empresa. Verifique sua permissão no ambiente.');
   return result.data;
+});
+export const updateMainEstablishmentLocation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(establishmentLocationSchema).handler(async ({ data, context }) => {
+  const result = await context.supabase.from('establishments').update({ state_code: data.stateCode, municipality_code: data.municipalityCode }).eq('tenant_id', data.tenantId).eq('organization_id', data.organizationId).eq('cnpj', data.cnpj).select('id').single();
+  if (result.error) throw new Error('A empresa foi criada, mas não foi possível salvar UF e município da matriz. Revise o cadastro fiscal antes de apurar.');
+  return result.data.id;
 });
 export const updateProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(profileSchema).handler(async ({ data, context }) => {
   const result = await context.supabase.from('profiles').update({ display_name: data.displayName }).eq('id', context.userId).select('display_name').single();

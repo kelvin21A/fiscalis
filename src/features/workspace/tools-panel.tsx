@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CnpjLookupPanel } from "./cnpj-lookup-panel";
-import { CertificatePanel } from "./certificate-panel";
-import { DocumentsPanel } from "./documents-panel";
 import { SefazMonitorPanel } from "./sefaz-monitor-panel";
 import type { WorkspaceData } from "./queries";
 
 export function ToolsPanel({
-  tenantId,
   organizations,
   initialCompanyId,
   initialEstablishmentId,
 }: {
-  tenantId: string;
   organizations: WorkspaceData["organizations"];
   initialCompanyId?: string | undefined;
   initialEstablishmentId?: string | undefined;
@@ -21,8 +17,8 @@ export function ToolsPanel({
   const [establishmentId, setEstablishmentId] = useState(initialEstablishmentId ?? "");
 
   useEffect(() => {
-    if (initialCompanyId) setCompanyId(initialCompanyId);
-    if (initialEstablishmentId) setEstablishmentId(initialEstablishmentId);
+    setCompanyId(initialCompanyId ?? "");
+    setEstablishmentId(initialEstablishmentId ?? "");
   }, [initialCompanyId, initialEstablishmentId]);
 
   const company = organizations.find((entry) => entry.id === companyId) ?? organizations[0];
@@ -88,11 +84,9 @@ export function ToolsPanel({
       </section>
 
       <Tabs defaultValue="sefaz" className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1">
           <TabsTrigger value="sefaz">Monitor SEFAZ</TabsTrigger>
           <TabsTrigger value="cnpj">Consulta CNPJ</TabsTrigger>
-          <TabsTrigger value="certificate">Certificado A1</TabsTrigger>
-          <TabsTrigger value="xml">Documentos XML</TabsTrigger>
         </TabsList>
 
         <TabsContent value="sefaz">
@@ -105,29 +99,6 @@ export function ToolsPanel({
 
         <TabsContent value="cnpj">
           <CnpjLookupPanel initialCnpj={establishment?.cnpj} />
-        </TabsContent>
-
-        <TabsContent value="certificate">
-          {establishment ? (
-            <CertificatePanel
-              tenantId={tenantId}
-              organizationId={company.id}
-              establishment={establishment}
-            />
-          ) : (
-            <p className="empty-state">
-              Cadastre um estabelecimento para validar o certificado A1.
-            </p>
-          )}
-        </TabsContent>
-
-        <TabsContent value="xml">
-          <DocumentsPanel
-            tenantId={tenantId}
-            organizations={organizations}
-            initialCompanyId={company.id}
-            initialEstablishmentId={establishment?.id}
-          />
         </TabsContent>
       </Tabs>
     </div>

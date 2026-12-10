@@ -7,7 +7,6 @@ import {
   Building2,
   FileText,
   Package,
-  Search,
   FlaskConical,
   Activity,
   Settings2,
@@ -25,7 +24,6 @@ import {
   FolderOpen,
   Layers3,
   CheckCircle2,
-  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,29 +43,49 @@ import { FiscalPanel } from "./fiscal-panel";
 import { DocumentsPanel } from "./documents-panel";
 import { SefazStatusBadge } from "./sefaz-status-badge";
 import { ToolsPanel } from "./tools-panel";
-import { formatCnpj } from "./cnpj";
+import { CompaniesHub } from "./companies-hub";
+import { lookupPublicCnpj, type PublicCnpjData } from "./cnpj-lookup";
+import { updateMainEstablishmentLocation } from "./workspace.functions";
 import { organizationSchema } from "./schemas";
 
+interface CompanyDraft {
+  legalName: string;
+  tradeName: string;
+  cnpj: string;
+  stateCode: string;
+  municipality: string;
+  municipalityCode: string;
+  cnae: string;
+}
+
+const emptyCompanyDraft: CompanyDraft = {
+  legalName: "",
+  tradeName: "",
+  cnpj: "",
+  stateCode: "",
+  municipality: "",
+  municipalityCode: "",
+  cnae: "",
+};
+
 export type WorkspaceSection =
-  "overview" | "companies" | "documents" | "catalog" | "activity" | "settings" | "fiscal" | "tools";
+  "overview" | "companies" | "documents" | "catalog" | "settings" | "fiscal" | "tools";
 const navigation = [
   { title: "Visão geral", icon: LayoutDashboard, to: "/dashboard", section: "overview" },
-  { title: "Empresas", icon: Building2, to: "/companies", section: "companies" },
-  { title: "Cadastro e cálculos", icon: FlaskConical, to: "/fiscal", section: "fiscal" },
+  { title: "Empresas & Filiais", icon: Building2, to: "/companies", section: "companies" },
   { title: "Documentos fiscais", icon: FileText, to: "/documents", section: "documents" },
-  { title: "Ferramentas fiscais", icon: Wrench, to: "/tools", section: "tools" },
-  { title: "Produtos e serviços", icon: Package, to: "/catalog", section: "catalog" },
-  { title: "Atividade e auditoria", icon: Activity, to: "/activity", section: "activity" },
+  { title: "Apuração tributária", icon: FlaskConical, to: "/fiscal", section: "fiscal" },
+  { title: "Monitor SEFAZ", icon: Activity, to: "/tools", section: "tools" },
+  { title: "Configurações", icon: Settings2, to: "/settings", section: "settings" },
 ] as const;
 const titles: Record<WorkspaceSection, string> = {
   overview: "Visão geral",
-  companies: "Empresas",
+  companies: "Empresas & Filiais",
   documents: "Documentos fiscais",
   catalog: "Produtos e serviços",
-  activity: "Atividade e auditoria",
-  settings: "Ambientes de trabalho",
-  fiscal: "Cadastro e cálculos tributários",
-  tools: "Ferramentas fiscais",
+  settings: "Configurações",
+  fiscal: "Apuração tributária",
+  tools: "Monitor SEFAZ",
 };
 export function Brand() {
   return (
@@ -135,11 +153,16 @@ export function WorkspaceView({
   const [mobile, setMobile] = useState(false);
   const [dialog, setDialog] = useState<"workspace" | "company" | "help" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [search, setSearch] = useState("");
+  const [companyDraft, setCompanyDraft] = useState<CompanyDraft>(emptyCompanyDraft);
+  const [companyLookup, setCompanyLookup] = useState<PublicCnpjData | null>(null);
+  const [companyLookupBusy, setCompanyLookupBusy] = useState(false);
+  const [companyLookupError, setCompanyLookupError] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const addWorkspace = useServerFn(createWorkspace);
   const addCompany = useServerFn(createOrganization);
+  const lookupCompanyCnpj = useServerFn(lookupPublicCnpj);
+  const saveMainLocation = useServerFn(updateMainEstablishmentLocation);
   const selected = data.selected;
   const statusOrganization =
     data.organizations.find((organization) => organization.id === companyId) ??
@@ -153,7 +176,37 @@ export function WorkspaceView({
       void navigate({ to: "/auth" });
       return;
     }
-    setDialog(selected ? "company" : "workspace");
+    if (selected) {
+      setCompanyDraft(emptyCompanyDraft);
+      setCompanyLookup(null);
+      setCompanyLookupError("");
+      setDialog("company");
+      return;
+    }
+    setDialog("workspace");
+  };
+  const runCompanyCnpjLookup = async () => {
+    setCompanyLookupError("");
+    setCompanyLookupBusy(true);
+    try {
+      const result = await lookupCompanyCnpj({ data: { cnpj: companyDraft.cnpj } });
+      setCompanyLookup(result);
+      setCompanyDraft((current) => ({
+        ...current,
+        legalName: result.razao_social,
+        tradeName: result.nome_fantasia,
+        stateCode: result.uf,
+        municipality: result.municipio,
+        municipalityCode: result.codigo_municipio,
+        cnae: result.cnae_fiscal,
+      }));
+    } catch (error) {
+      setCompanyLookupError(
+        error instanceof Error ? error.message : "Não foi possível consultar o CNPJ.",
+      );
+    } finally {
+      setCompanyLookupBusy(false);
+    }
   };
   const onSignOut = async () => {
     await queryClient.cancelQueries();
@@ -161,11 +214,6 @@ export function WorkspaceView({
     await supabase.auth.signOut();
     await navigate({ to: "/auth", replace: true });
   };
-  const companies = data.organizations.filter((o) =>
-    `${o.legal_name} ${o.trade_name ?? ""} ${o.establishments.map((e) => e.cnpj).join(" ")}`
-      .toLocaleLowerCase("pt-BR")
-      .includes(search.toLocaleLowerCase("pt-BR").replace(/[./-]/g, "")),
-  );
   const documentsTable = (
     <div className="table-wrap">
       <table className="data-table">
@@ -360,26 +408,7 @@ export function WorkspaceView({
             );
           })}
         </nav>
-        <div className="nav-label mt-6">Inteligência tributária</div>
-        <Button variant="ghost" className="nav-item" disabled>
-          <Search />
-          Pesquisa tributária<span className="soon">EM BREVE</span>
-        </Button>
-        <Button variant="ghost" className="nav-item" disabled>
-          <FlaskConical />
-          Reforma tributária<span className="soon">EM BREVE</span>
-        </Button>
         <div className="sidebar-footer">
-          <Button
-            variant="ghost"
-            asChild
-            className={`nav-item ${section === "settings" ? "active" : ""}`}
-          >
-            <Link to="/settings" search={{ workspace: selected?.id }}>
-              <Settings2 />
-              Ambientes de trabalho
-            </Link>
-          </Button>
           <Button variant="ghost" className="nav-item" onClick={() => setDialog("help")}>
             <CircleHelp />
             Central de ajuda
@@ -451,18 +480,16 @@ export function WorkspaceView({
                 {section === "overview"
                   ? "Uma visão unificada das suas empresas e documentos fiscais."
                   : section === "companies"
-                    ? "Organize as empresas vinculadas ao seu ambiente de trabalho."
+                    ? "Gerencie empresas, filiais, perfis fiscais e certificados A1."
                     : section === "documents"
                       ? "Acompanhe os documentos fiscais das suas empresas."
                       : section === "catalog"
                         ? "Cadastros de produtos e serviços das suas empresas."
-                        : section === "activity"
-                          ? "Histórico de ações e tarefas do seu ambiente."
-                          : section === "fiscal"
-                            ? "Estabelecimentos, vigências e memórias de cálculo."
-                            : section === "tools"
-                              ? "Consulte CNPJs, valide certificados, monitore a SEFAZ e importe XMLs."
-                              : "Gerencie os ambientes aos quais você tem acesso."}
+                        : section === "fiscal"
+                          ? "Simule tributos e consulte perfis fiscais e memórias de cálculo."
+                          : section === "tools"
+                            ? "Acompanhe a disponibilidade estadual e consulte dados públicos de CNPJ."
+                            : "Gerencie perfil, ambientes e histórico de auditoria."}
               </p>
             </div>
             {["overview", "companies", "settings"].includes(section) && (
@@ -718,95 +745,15 @@ export function WorkspaceView({
               </div>
             </>
           )}
-          {section === "companies" && (
-            <section className="data-section">
-              <div className="section-head">
-                <span className="text-xs text-muted-foreground">
-                  {data.organizations.length} empresas
-                </span>
-                <Input
-                  className="max-w-64"
-                  aria-label="Buscar empresas"
-                  placeholder="Nome ou CNPJ…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Razão social</th>
-                      <th>Estabelecimentos</th>
-                      <th>Nome fantasia</th>
-                      <th>Situação</th>
-                      <th>Cadastro fiscal</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {companies.map((o) => (
-                      <tr key={o.id}>
-                        <td className="font-medium">{o.legal_name}</td>
-                        <td>
-                          {o.establishments.length
-                            ? o.establishments.map((e) => (
-                                <div key={e.id} className="mb-2">
-                                  <div>
-                                    {formatCnpj(e.cnpj)} · {e.name}
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-xs text-muted-foreground">
-                                      Status não registrado
-                                    </span>
-                                    <Button asChild variant="ghost" size="sm">
-                                      <Link
-                                        to="/fiscal"
-                                        search={{
-                                          workspace: selected?.id,
-                                          company: o.id,
-                                          establishment: e.id,
-                                        }}
-                                      >
-                                        Abrir no Painel Fiscal
-                                        <ChevronRight />
-                                      </Link>
-                                    </Button>
-                                  </div>
-                                </div>
-                              ))
-                            : "CNPJ pendente"}
-                        </td>
-                        <td>{o.trade_name || "—"}</td>
-                        <td>
-                          <span className="live-label">
-                            {o.status === "active" ? "Ativa" : "Arquivada"}
-                          </span>
-                        </td>
-                        <td>
-                          <Button asChild variant="ghost" size="sm">
-                            <Link to="/fiscal" search={{ workspace: selected?.id, company: o.id }}>
-                              Consultar
-                              <ChevronRight />
-                            </Link>
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {companies.length === 0 && (
-                  <Empty
-                    title={search ? "Nenhuma empresa encontrada" : "Nenhuma empresa cadastrada"}
-                    detail={
-                      search
-                        ? "Tente buscar por outro nome ou CNPJ."
-                        : "Adicione a primeira empresa do seu ambiente."
-                    }
-                  />
-                )}
-              </div>
-            </section>
-          )}
+          {section === "companies" &&
+            (selected ? (
+              <CompaniesHub tenantId={selected.id} organizations={data.organizations} />
+            ) : (
+              <Empty
+                title="Nenhum ambiente selecionado"
+                detail="Crie um ambiente para cadastrar e organizar empresas e filiais."
+              />
+            ))}
           {section === "fiscal" &&
             (selected ? (
               <FiscalPanel
@@ -841,7 +788,6 @@ export function WorkspaceView({
           {section === "tools" &&
             (selected ? (
               <ToolsPanel
-                tenantId={selected.id}
                 organizations={data.organizations}
                 initialCompanyId={companyId}
                 initialEstablishmentId={establishmentId}
@@ -876,58 +822,6 @@ export function WorkspaceView({
                 Cadastro e saneamento fiscal serão disponibilizados em uma próxima etapa. Nenhuma
                 classificação é preenchida automaticamente.
               </p>
-            </section>
-          )}
-          {section === "activity" && (
-            <section className="data-section">
-              <div className="section-head">
-                <h2>Histórico de ações</h2>
-              </div>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Registro</th>
-                      <th>Ação</th>
-                      <th>Data</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.audit.map((a) => (
-                      <tr key={a.id}>
-                        <td>{a.entity_type === "workspace" ? "Ambiente" : "Empresa"}</td>
-                        <td>
-                          {a.action === "insert" || a.action === "created"
-                            ? "Criação"
-                            : "Atualização"}
-                        </td>
-                        <td>{formatDate(a.created_at)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!data.audit.length && (
-                  <Empty
-                    title="Nenhuma ação registrada"
-                    detail="O histórico é registrado automaticamente."
-                  />
-                )}
-              </div>
-              <div className="section-head mt-8">
-                <h2>Tarefas de processamento</h2>
-              </div>
-              {data.tasks.length ? (
-                data.tasks.map((t) => (
-                  <div key={t.id} className="text-xs py-3 border-b border-border">
-                    {t.task_type} · {t.status}
-                  </div>
-                ))
-              ) : (
-                <Empty
-                  title="Nenhuma tarefa na fila"
-                  detail="O processamento assíncrono ainda não está ativo."
-                />
-              )}
             </section>
           )}
           {section === "settings" && (
@@ -966,6 +860,63 @@ export function WorkspaceView({
                   )}
                 </div>
               </section>
+              <section className="data-section">
+                <div className="section-head">
+                  <h2>Histórico de auditoria</h2>
+                  <Activity size={16} className="text-muted-foreground" />
+                </div>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Registro</th>
+                        <th>Ação</th>
+                        <th>Data</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.audit.map((entry) => (
+                        <tr key={entry.id}>
+                          <td>
+                            {entry.entity_type === "workspace"
+                              ? "Ambiente"
+                              : entry.entity_type === "organization"
+                                ? "Empresa"
+                                : entry.entity_type}
+                          </td>
+                          <td>
+                            {entry.action === "insert" || entry.action === "created"
+                              ? "Criação"
+                              : "Atualização"}
+                          </td>
+                          <td>{formatDate(entry.created_at)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!data.audit.length && (
+                    <Empty
+                      title="Nenhuma ação registrada"
+                      detail="O histórico de auditoria deste ambiente aparecerá aqui."
+                    />
+                  )}
+                </div>
+                <div className="section-head mt-8">
+                  <h3>Tarefas de processamento</h3>
+                </div>
+                {data.tasks.length ? (
+                  data.tasks.map((task) => (
+                    <div key={task.id} className="border-b border-border py-3 text-xs">
+                      {task.task_type} · {task.status} · {formatDate(task.created_at)}
+                    </div>
+                  ))
+                ) : (
+                  <Empty
+                    title="Nenhuma tarefa na fila"
+                    detail="As tarefas de processamento aparecerão aqui."
+                  />
+                )}
+              </section>
             </>
           )}
           <footer className="bottom-note">
@@ -996,15 +947,14 @@ export function WorkspaceView({
               {dialog === "workspace"
                 ? "Escolha o modelo do seu ambiente."
                 : dialog === "company"
-                  ? "Cadastre a empresa e o CNPJ do seu estabelecimento matriz."
+                  ? "Consulte a Receita, revise os dados e cadastre a matriz."
                   : "Fundação da plataforma Fiscalis."}
             </DialogDescription>
           </DialogHeader>
           {dialog === "help" ? (
             <div className="text-sm text-muted-foreground leading-7">
-              Nesta etapa estão disponíveis ambientes de trabalho, cadastro de empresas e histórico
-              de ações. Importação de XMLs, análise fiscal e gestão de acessos pela interface estão
-              previstas para as próximas etapas.
+              Acesse o cadastro de empresas, documentos fiscais, apuração tributária, monitor SEFAZ
+              e configurações do ambiente pela navegação principal.
             </div>
           ) : (
             <form
@@ -1012,7 +962,16 @@ export function WorkspaceView({
               onSubmit={async (e) => {
                 e.preventDefault();
                 const fields = new FormData(e.currentTarget);
+                if (
+                  dialog === "company" &&
+                  (companyDraft.stateCode.length > 0 || companyDraft.municipalityCode.length > 0) &&
+                  (!companyDraft.stateCode || !companyDraft.municipalityCode)
+                ) {
+                  toast.error("Informe a UF e o código IBGE completos antes de salvar.");
+                  return;
+                }
                 setBusy(true);
+                let companyCreated = false;
                 try {
                   if (dialog === "workspace") {
                     const id = await addWorkspace({
@@ -1026,63 +985,195 @@ export function WorkspaceView({
                     await navigate({ to: "/dashboard", search: { workspace: id } });
                     toast.success("Ambiente criado com sucesso.");
                   } else if (selected) {
-                    await addCompany({
-                      data: organizationSchema.parse({
-                        tenantId: selected.id,
-                        legalName: String(fields.get("name")),
-                        tradeName: String(fields.get("tradeName") ?? ""),
-                        cnpj: String(fields.get("cnpj") ?? ""),
-                      }),
+                    const organizationData = organizationSchema.parse({
+                      tenantId: selected.id,
+                      legalName: companyDraft.legalName || String(fields.get("name")),
+                      tradeName: companyDraft.tradeName || String(fields.get("tradeName") ?? ""),
+                      cnpj: companyDraft.cnpj || String(fields.get("cnpj") ?? ""),
                     });
+                    const organizationId = await addCompany({ data: organizationData });
+                    companyCreated = true;
+                    if (companyLookup && companyDraft.stateCode && companyDraft.municipalityCode) {
+                      await saveMainLocation({
+                        data: {
+                          tenantId: selected.id,
+                          organizationId,
+                          cnpj: organizationData.cnpj,
+                          stateCode: companyDraft.stateCode,
+                          municipalityCode: companyDraft.municipalityCode,
+                        },
+                      });
+                    }
                     await queryClient.invalidateQueries({ queryKey: ["workspace"] });
                     setDialog(null);
                     toast.success("Empresa cadastrada com sucesso.");
                   }
                 } catch (err) {
+                  if (companyCreated) {
+                    await queryClient.invalidateQueries({ queryKey: ["workspace"] });
+                    setDialog(null);
+                  }
                   toast.error(err instanceof Error ? err.message : "Não foi possível salvar.");
                 } finally {
                   setBusy(false);
                 }
               }}
             >
-              <label>
-                {dialog === "workspace" ? "Nome do ambiente" : "Razão social"}
-                <Input
-                  name="name"
-                  required
-                  minLength={2}
-                  maxLength={dialog === "workspace" ? 120 : 200}
-                  placeholder={
-                    dialog === "workspace"
-                      ? "Ex.: Escritório Contábil Silva"
-                      : "Ex.: Comércio Silva Ltda."
-                  }
-                />
-              </label>
               {dialog === "workspace" ? (
-                <label>
-                  Modelo de utilização
-                  <select name="kind">
-                    <option value="accounting_office">Escritório contábil</option>
-                    <option value="company">Empresa independente</option>
-                  </select>
-                </label>
-              ) : (
                 <>
                   <label>
-                    CNPJ da matriz
+                    Nome do ambiente
                     <Input
-                      name="cnpj"
+                      name="name"
                       required
-                      maxLength={18}
-                      autoCapitalize="characters"
-                      placeholder="00.000.000/0001-00"
+                      minLength={2}
+                      maxLength={120}
+                      placeholder="Ex.: Escritório Contábil Silva"
+                    />
+                  </label>
+                  <label>
+                    Modelo de utilização
+                    <select name="kind">
+                      <option value="accounting_office">Escritório contábil</option>
+                      <option value="company">Empresa independente</option>
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <label className="flex-1">
+                      CNPJ da matriz
+                      <Input
+                        name="cnpj"
+                        value={companyDraft.cnpj}
+                        onChange={(event) => {
+                          const nextCnpj = event.target.value;
+                          setCompanyDraft((current) => ({
+                            ...current,
+                            cnpj: nextCnpj,
+                            ...(companyLookup
+                              ? {
+                                  legalName: "",
+                                  tradeName: "",
+                                  stateCode: "",
+                                  municipality: "",
+                                  municipalityCode: "",
+                                  cnae: "",
+                                }
+                              : {}),
+                          }));
+                          setCompanyLookup(null);
+                          setCompanyLookupError("");
+                        }}
+                        required
+                        maxLength={32}
+                        autoCapitalize="characters"
+                        placeholder="00.000.000/0001-00"
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void runCompanyCnpjLookup()}
+                      disabled={companyLookupBusy || !companyDraft.cnpj.trim()}
+                    >
+                      {companyLookupBusy ? "Consultando…" : "Preencher pela Receita Federal"}
+                    </Button>
+                  </div>
+                  {companyLookupError && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {companyLookupError}
+                    </p>
+                  )}
+                  <label>
+                    Razão social
+                    <Input
+                      name="name"
+                      value={companyDraft.legalName}
+                      onChange={(event) =>
+                        setCompanyDraft((current) => ({
+                          ...current,
+                          legalName: event.target.value,
+                        }))
+                      }
+                      required
+                      minLength={2}
+                      maxLength={200}
+                      placeholder="Ex.: Comércio Silva Ltda."
                     />
                   </label>
                   <label>
                     Nome fantasia (opcional)
-                    <Input name="tradeName" maxLength={200} />
+                    <Input
+                      name="tradeName"
+                      value={companyDraft.tradeName}
+                      onChange={(event) =>
+                        setCompanyDraft((current) => ({
+                          ...current,
+                          tradeName: event.target.value,
+                        }))
+                      }
+                      maxLength={200}
+                    />
                   </label>
+                  {companyLookup && (
+                    <>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <label>
+                          UF da matriz
+                          <Input
+                            value={companyDraft.stateCode}
+                            onChange={(event) =>
+                              setCompanyDraft((current) => ({
+                                ...current,
+                                stateCode: event.target.value.toUpperCase(),
+                              }))
+                            }
+                            maxLength={2}
+                          />
+                        </label>
+                        <label>
+                          Município
+                          <Input
+                            value={companyDraft.municipality}
+                            onChange={(event) =>
+                              setCompanyDraft((current) => ({
+                                ...current,
+                                municipality: event.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                        <label>
+                          Código IBGE
+                          <Input
+                            value={companyDraft.municipalityCode}
+                            onChange={(event) =>
+                              setCompanyDraft((current) => ({
+                                ...current,
+                                municipalityCode: event.target.value,
+                              }))
+                            }
+                            inputMode="numeric"
+                            maxLength={7}
+                          />
+                        </label>
+                      </div>
+                      <div className="rounded-md border border-border bg-muted p-3 text-sm">
+                        <p className="font-medium">CNAE principal sugerido: {companyDraft.cnae}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Endereço consultado: {companyLookup.logradouro} {companyLookup.numero},{" "}
+                          {companyLookup.bairro} · CEP {companyLookup.cep}
+                        </p>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          UF e município IBGE serão salvos na matriz. O CNAE é uma sugestão para
+                          revisão no perfil fiscal; o regime tributário não é inferido pela
+                          consulta.
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
               <Button disabled={busy} type="submit">

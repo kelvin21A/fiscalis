@@ -60,8 +60,8 @@ export function DocumentsPanel({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (initialCompanyId) setCompanyId(initialCompanyId);
-    if (initialEstablishmentId) setEstablishmentId(initialEstablishmentId);
+    setCompanyId(initialCompanyId ?? "");
+    setEstablishmentId(initialEstablishmentId ?? "");
   }, [initialCompanyId, initialEstablishmentId]);
 
   const company = organizations.find((entry) => entry.id === companyId) ?? organizations[0];
