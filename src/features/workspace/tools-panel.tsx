@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CnpjLookupPanel } from "./cnpj-lookup-panel";
-import { SefazMonitorPanel } from "./sefaz-monitor-panel";
+import { NcmLookupPanel } from "./ncm-lookup-panel";
+import { SefazMonitorPanel, SefazNationalMonitorPanel } from "./sefaz-monitor-panel";
 import type { WorkspaceData } from "./queries";
 
 export function ToolsPanel({
@@ -83,11 +84,17 @@ export function ToolsPanel({
         </div>
       </section>
 
-      <Tabs defaultValue="sefaz" className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1">
+      <Tabs defaultValue="sefaz-national" className="space-y-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-4">
+          <TabsTrigger value="sefaz-national">Monitor nacional</TabsTrigger>
           <TabsTrigger value="sefaz">Monitor SEFAZ</TabsTrigger>
+          <TabsTrigger value="ncm">Pesquisa NCM</TabsTrigger>
           <TabsTrigger value="cnpj">Consulta CNPJ</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="sefaz-national">
+          <SefazNationalMonitorPanel />
+        </TabsContent>
 
         <TabsContent value="sefaz">
           {establishment ? (
@@ -95,6 +102,10 @@ export function ToolsPanel({
           ) : (
             <p className="empty-state">Cadastre um estabelecimento para acompanhar a SEFAZ.</p>
           )}
+        </TabsContent>
+
+        <TabsContent value="ncm">
+          <NcmLookupPanel />
         </TabsContent>
 
         <TabsContent value="cnpj">

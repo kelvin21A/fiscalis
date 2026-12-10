@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -47,6 +47,7 @@ import { CompaniesHub } from "./companies-hub";
 import { lookupPublicCnpj, type PublicCnpjData } from "./cnpj-lookup";
 import { updateMainEstablishmentLocation } from "./workspace.functions";
 import { organizationSchema } from "./schemas";
+import { isValidCnpj, normalizeCnpj } from "./cnpj";
 
 interface CompanyDraft {
   legalName: string;
@@ -157,6 +158,11 @@ export function WorkspaceView({
   const [companyLookup, setCompanyLookup] = useState<PublicCnpjData | null>(null);
   const [companyLookupBusy, setCompanyLookupBusy] = useState(false);
   const [companyLookupError, setCompanyLookupError] = useState("");
+  const [companyLookupCnpj, setCompanyLookupCnpj] = useState("");
+  const companyLookupRequestId = useRef(0);
+  const companyLookupRequestCnpj = useRef<string | null>(null);
+  const companyAttemptedCnpj = useRef<string | null>(null);
+  const currentCompanyCnpj = useRef("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const addWorkspace = useServerFn(createWorkspace);
@@ -180,16 +186,36 @@ export function WorkspaceView({
       setCompanyDraft(emptyCompanyDraft);
       setCompanyLookup(null);
       setCompanyLookupError("");
+      setCompanyLookupCnpj("");
+      companyLookupRequestId.current++;
+      companyLookupRequestCnpj.current = null;
+      companyAttemptedCnpj.current = null;
+      currentCompanyCnpj.current = "";
       setDialog("company");
       return;
     }
     setDialog("workspace");
   };
-  const runCompanyCnpjLookup = async () => {
+  const runCompanyCnpjLookup = async (input = companyDraft.cnpj, force = false) => {
+    const cnpj = normalizeCnpj(input);
+    if (!isValidCnpj(cnpj)) {
+      setCompanyLookupError("Informe um CNPJ válido para consultar os dados públicos.");
+      return;
+    }
+    if (!force && companyAttemptedCnpj.current === cnpj) return;
+    if (companyLookupRequestCnpj.current === cnpj) return;
+
+    const requestId = ++companyLookupRequestId.current;
+    companyLookupRequestCnpj.current = cnpj;
+    companyAttemptedCnpj.current = cnpj;
     setCompanyLookupError("");
     setCompanyLookupBusy(true);
     try {
-      const result = await lookupCompanyCnpj({ data: { cnpj: companyDraft.cnpj } });
+      const result = await lookupCompanyCnpj({ data: { cnpj } });
+      if (requestId !== companyLookupRequestId.current || currentCompanyCnpj.current !== cnpj) {
+        return;
+      }
+      setCompanyLookupCnpj(cnpj);
       setCompanyLookup(result);
       setCompanyDraft((current) => ({
         ...current,
@@ -201,11 +227,16 @@ export function WorkspaceView({
         cnae: result.cnae_fiscal,
       }));
     } catch (error) {
-      setCompanyLookupError(
-        error instanceof Error ? error.message : "Não foi possível consultar o CNPJ.",
-      );
+      if (requestId === companyLookupRequestId.current) {
+        setCompanyLookupError(
+          error instanceof Error ? error.message : "Não foi possível consultar o CNPJ.",
+        );
+      }
     } finally {
-      setCompanyLookupBusy(false);
+      if (requestId === companyLookupRequestId.current) {
+        companyLookupRequestCnpj.current = null;
+        setCompanyLookupBusy(false);
+      }
     }
   };
   const onSignOut = async () => {
@@ -1049,6 +1080,12 @@ export function WorkspaceView({
                         value={companyDraft.cnpj}
                         onChange={(event) => {
                           const nextCnpj = event.target.value;
+                          currentCompanyCnpj.current = normalizeCnpj(nextCnpj);
+                          companyLookupRequestId.current++;
+                          companyLookupRequestCnpj.current = null;
+                          companyAttemptedCnpj.current = null;
+                          setCompanyLookupBusy(false);
+                          setCompanyLookupCnpj("");
                           setCompanyDraft((current) => ({
                             ...current,
                             cnpj: nextCnpj,
@@ -1065,6 +1102,14 @@ export function WorkspaceView({
                           }));
                           setCompanyLookup(null);
                           setCompanyLookupError("");
+                          if (isValidCnpj(nextCnpj)) {
+                            void runCompanyCnpjLookup(nextCnpj);
+                          }
+                        }}
+                        onBlur={(event) => {
+                          if (isValidCnpj(event.currentTarget.value)) {
+                            void runCompanyCnpjLookup(event.currentTarget.value);
+                          }
                         }}
                         required
                         maxLength={32}
@@ -1075,10 +1120,14 @@ export function WorkspaceView({
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => void runCompanyCnpjLookup()}
-                      disabled={companyLookupBusy || !companyDraft.cnpj.trim()}
+                      onClick={() => void runCompanyCnpjLookup(companyDraft.cnpj, true)}
+                      disabled={companyLookupBusy || !isValidCnpj(companyDraft.cnpj)}
                     >
-                      {companyLookupBusy ? "Consultando…" : "Preencher pela Receita Federal"}
+                      {companyLookupBusy
+                        ? "Consultando…"
+                        : companyLookupCnpj === normalizeCnpj(companyDraft.cnpj)
+                          ? "Atualizar dados da Receita"
+                          : "Preencher pela Receita Federal"}
                     </Button>
                   </div>
                   {companyLookupError && (

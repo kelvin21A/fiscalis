@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { MAX_FISCAL_XML_BYTES, type ParsedFiscalDocument } from "./document-schemas";
 import { normalizeCnpj } from "./cnpj";
 import { parseNfeXml } from "./nfe-parser";
+import { diagnoseNcmSegregation } from "./ncm-engine";
 import { SefazStatusBadge } from "./sefaz-status-badge";
 import { uploadFiscalXml } from "./documents.functions";
 import type { WorkspaceData } from "./queries";
@@ -71,6 +72,7 @@ export function DocumentsPanel({
     (match) =>
       match.companyId === company?.id && match.establishmentId === selectedEstablishment?.id,
   );
+  const diagnosis = parsed ? diagnoseNcmSegregation(parsed) : null;
 
   const readXmlFile = async (selectedFile: File | null) => {
     setFile(selectedFile);
@@ -245,6 +247,50 @@ export function DocumentsPanel({
               </p>
             )}
           </div>
+        )}
+        {diagnosis && (
+          <section
+            className={`rounded-md border p-4 ${
+              diagnosis.isOutgoingRevenue
+                ? "border-warning/30 bg-warning-soft"
+                : "border-border bg-muted"
+            }`}
+            aria-label="Diagnóstico tributário preliminar do XML"
+          >
+            <h3 className="font-semibold">
+              {diagnosis.isOutgoingRevenue
+                ? "Alerta de possível segregação tributária"
+                : "Diagnóstico de receita indisponível"}
+            </h3>
+            {diagnosis.isOutgoingRevenue ? (
+              <>
+                <p className="mt-1 text-sm">
+                  {money(diagnosis.monophaseCstIndicatedRevenueCents)} em itens declaram CST 04
+                  simultaneamente para PIS e COFINS; {money(diagnosis.icmsStIndicatedRevenueCents)}{" "}
+                  apresentam evidência de ICMS-ST no XML.
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  São valores de itens para conferência, não economia calculada. O enquadramento
+                  depende da descrição e NCM exatos, legislação vigente, regime e período de
+                  apuração. A estimativa de economia no DAS não é calculada sem esses dados e
+                  validação no PGDAS-D.
+                </p>
+                {diagnosis.items.some(
+                  (item) => item.ncmProfile.monophaseStatus === "review_required",
+                ) && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Há NCM(s) em famílias sujeitas a conferência legal. A família não confirma, por
+                    si só, a tributação monofásica ou ICMS-ST.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                O XML é uma operação de entrada ou não informa o tipo da operação. Não é tratado
+                como receita de venda para estimar segregação no DAS.
+              </p>
+            )}
+          </section>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive break-words">

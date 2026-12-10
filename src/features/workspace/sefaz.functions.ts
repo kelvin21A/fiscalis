@@ -11,6 +11,7 @@ import {
   type FederativeUnit,
   type HealthStatus,
   type OfficialAvailabilityFeed,
+  type AuthorizerCode,
   type SefazServiceCheck,
   type ServiceAvailabilityMap,
 } from "./sefaz-monitor";
@@ -24,6 +25,9 @@ const REQUEST_TIMEOUT_MS = 8_000;
 const statusRequestSchema = z.object({
   uf: z.string().trim().toUpperCase().pipe(z.enum(FEDERATIVE_UNITS)),
   documentType: z.enum(["nfe", "nfce"]).optional(),
+});
+const nationalStatusRequestSchema = z.object({
+  forceRefresh: z.boolean().optional(),
 });
 
 export interface SefazStatusResponse {
@@ -51,6 +55,32 @@ interface CachedFeed {
   sourceError: string | null;
   latencyMs: number | null;
   checkedAt: string;
+}
+
+export interface NationalSefazStateStatus {
+  uf: FederativeUnit;
+  authorizerCode: AuthorizerCode;
+  authorizerLabel: string;
+  authorizerKind: "Próprio" | "SVRS" | "SVAN";
+  services: ServiceAvailabilityMap;
+  contingencyAuthorizer: "SVC-AN" | "SVC-RS";
+  latencyMs: number | null;
+}
+
+export interface NationalSefazStatusResponse {
+  sourceAvailable: boolean;
+  sourceError: string | null;
+  sourceUrl: string;
+  officialLastVerification: string | null;
+  checkedAt: string;
+  latencyMs: number | null;
+  cached: boolean;
+  states: NationalSefazStateStatus[];
+  contingencies: {
+    code: "SVC-AN" | "SVC-RS";
+    status: HealthStatus | null;
+    services: ServiceAvailabilityMap;
+  }[];
 }
 
 const feedCache = new Map<string, CachedFeed>();
@@ -107,7 +137,9 @@ async function fetchOfficialMonitorHtml(): Promise<string> {
   }
 }
 
-async function loadCachedFeed(): Promise<{ value: CachedFeed; cached: boolean }> {
+async function loadCachedFeed(
+  forceRefresh = false,
+): Promise<{ value: CachedFeed; cached: boolean }> {
   const key = "official-nfe-availability-v4";
   const now = Date.now();
   for (const [cacheKey, entry] of feedCache) {
@@ -115,7 +147,7 @@ async function loadCachedFeed(): Promise<{ value: CachedFeed; cached: boolean }>
   }
 
   const cached = feedCache.get(key);
-  if (cached && cached.expiresAt > now) return { value: cached, cached: true };
+  if (!forceRefresh && cached && cached.expiresAt > now) return { value: cached, cached: true };
 
   const inFlight = inFlightFeeds.get(key);
   if (inFlight) return { value: await inFlight, cached: true };
@@ -261,4 +293,45 @@ export const getSefazStatus = createServerFn({ method: "GET" })
         `Não foi possível verificar a disponibilidade oficial: ${detail}`,
       );
     }
+  });
+
+export const getNationalSefazStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(nationalStatusRequestSchema)
+  .handler(async ({ data }) => {
+    const { value, cached } = await loadCachedFeed(data.forceRefresh ?? false);
+    const sourceAvailable = value.feed !== null && value.sourceError === null;
+    const feed = value.feed;
+    const states: NationalSefazStateStatus[] = FEDERATIVE_UNITS.map((uf) => {
+      const routing = getStateRouting(uf);
+      const authorizer = feed?.authorizers.get(routing.defaultAuthorizer);
+      return {
+        uf,
+        authorizerCode: routing.defaultAuthorizer,
+        authorizerLabel: authorizerLabel(routing.defaultAuthorizer),
+        authorizerKind:
+          routing.defaultAuthorizer === "SVRS" || routing.defaultAuthorizer === "SVAN"
+            ? routing.defaultAuthorizer
+            : "Próprio",
+        services: authorizer?.services ?? unknownServiceAvailability(),
+        contingencyAuthorizer: routing.contingencyAuthorizer,
+        latencyMs: value.latencyMs,
+      };
+    });
+    const contingencies = (["SVC-AN", "SVC-RS"] as const).map((code) => {
+      const services = feed?.authorizers.get(code)?.services ?? unknownServiceAvailability();
+      return { code, status: services.autorizacao.status, services };
+    });
+
+    return {
+      sourceAvailable,
+      sourceError: value.sourceError,
+      sourceUrl: OFFICIAL_MONITOR_URL,
+      officialLastVerification: feed?.lastVerification ?? null,
+      checkedAt: value.checkedAt,
+      latencyMs: value.latencyMs,
+      cached,
+      states,
+      contingencies,
+    } satisfies NationalSefazStatusResponse;
   });
