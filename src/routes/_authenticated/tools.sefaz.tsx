@@ -4,7 +4,7 @@ import { pageHead } from "@/features/workspace/metadata";
 import { workspaceQuery } from "@/features/workspace/queries";
 import { PrivateWorkspace } from "@/features/workspace/workspace-view";
 
-export const Route = createFileRoute("/_authenticated/tools")({
+export const Route = createFileRoute("/_authenticated/tools/sefaz")({
   validateSearch: z.object({
     workspace: z.string().uuid().optional(),
     company: z.string().uuid().optional(),
@@ -13,7 +13,10 @@ export const Route = createFileRoute("/_authenticated/tools")({
   loaderDeps: ({ search }) => ({ tenantId: search.workspace ?? null }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(workspaceQuery(deps.tenantId)),
   head: () =>
-    pageHead("Ferramentas fiscais", "Monitor de disponibilidade SEFAZ e consulta pública de CNPJ."),
+    pageHead(
+      "Monitor SEFAZ",
+      "Disponibilidade oficial dos autorizadores de NF-e nas 27 UFs e no estabelecimento selecionado.",
+    ),
   component: Page,
 });
 
@@ -22,6 +25,7 @@ function Page() {
   return (
     <PrivateWorkspace
       section="tools"
+      tool="sefaz"
       tenantId={search.workspace ?? null}
       companyId={search.company}
       establishmentId={search.establishment}

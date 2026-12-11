@@ -20,7 +20,10 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated/documents'
 import { Route as AuthenticatedFiscalRouteImport } from './routes/_authenticated/fiscal'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
-import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
+import { Route as AuthenticatedToolsIndexRouteImport } from './routes/_authenticated/tools.index'
+import { Route as AuthenticatedToolsCnpjRouteImport } from './routes/_authenticated/tools.cnpj'
+import { Route as AuthenticatedToolsNcmRouteImport } from './routes/_authenticated/tools.ncm'
+import { Route as AuthenticatedToolsSefazRouteImport } from './routes/_authenticated/tools.sefaz'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,9 +79,24 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedToolsRoute = AuthenticatedToolsRouteImport.update({
-  id: '/tools',
-  path: '/tools',
+const AuthenticatedToolsIndexRoute = AuthenticatedToolsIndexRouteImport.update({
+  id: '/tools/',
+  path: '/tools/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedToolsCnpjRoute = AuthenticatedToolsCnpjRouteImport.update({
+  id: '/tools/cnpj',
+  path: '/tools/cnpj',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedToolsNcmRoute = AuthenticatedToolsNcmRouteImport.update({
+  id: '/tools/ncm',
+  path: '/tools/ncm',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedToolsSefazRoute = AuthenticatedToolsSefazRouteImport.update({
+  id: '/tools/sefaz',
+  path: '/tools/sefaz',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
@@ -93,7 +111,10 @@ export interface FileRoutesByFullPath {
   '/documents': typeof AuthenticatedDocumentsRoute
   '/fiscal': typeof AuthenticatedFiscalRoute
   '/settings': typeof AuthenticatedSettingsRoute
-  '/tools': typeof AuthenticatedToolsRoute
+  '/tools/cnpj': typeof AuthenticatedToolsCnpjRoute
+  '/tools/ncm': typeof AuthenticatedToolsNcmRoute
+  '/tools/sefaz': typeof AuthenticatedToolsSefazRoute
+  '/tools/': typeof AuthenticatedToolsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -106,7 +127,10 @@ export interface FileRoutesByTo {
   '/documents': typeof AuthenticatedDocumentsRoute
   '/fiscal': typeof AuthenticatedFiscalRoute
   '/settings': typeof AuthenticatedSettingsRoute
-  '/tools': typeof AuthenticatedToolsRoute
+  '/tools/cnpj': typeof AuthenticatedToolsCnpjRoute
+  '/tools/ncm': typeof AuthenticatedToolsNcmRoute
+  '/tools/sefaz': typeof AuthenticatedToolsSefazRoute
+  '/tools': typeof AuthenticatedToolsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -121,7 +145,10 @@ export interface FileRoutesById {
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
   '/_authenticated/fiscal': typeof AuthenticatedFiscalRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
-  '/_authenticated/tools': typeof AuthenticatedToolsRoute
+  '/_authenticated/tools/cnpj': typeof AuthenticatedToolsCnpjRoute
+  '/_authenticated/tools/ncm': typeof AuthenticatedToolsNcmRoute
+  '/_authenticated/tools/sefaz': typeof AuthenticatedToolsSefazRoute
+  '/_authenticated/tools/': typeof AuthenticatedToolsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -136,7 +163,10 @@ export interface FileRouteTypes {
     | '/documents'
     | '/fiscal'
     | '/settings'
-    | '/tools'
+    | '/tools/cnpj'
+    | '/tools/ncm'
+    | '/tools/sefaz'
+    | '/tools/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -149,6 +179,9 @@ export interface FileRouteTypes {
     | '/documents'
     | '/fiscal'
     | '/settings'
+    | '/tools/cnpj'
+    | '/tools/ncm'
+    | '/tools/sefaz'
     | '/tools'
   id:
     | '__root__'
@@ -163,7 +196,10 @@ export interface FileRouteTypes {
     | '/_authenticated/documents'
     | '/_authenticated/fiscal'
     | '/_authenticated/settings'
-    | '/_authenticated/tools'
+    | '/_authenticated/tools/cnpj'
+    | '/_authenticated/tools/ncm'
+    | '/_authenticated/tools/sefaz'
+    | '/_authenticated/tools/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -252,11 +288,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/tools': {
-      id: '/_authenticated/tools'
+    '/_authenticated/tools/': {
+      id: '/_authenticated/tools/'
       path: '/tools'
-      fullPath: '/tools'
-      preLoaderRoute: typeof AuthenticatedToolsRouteImport
+      fullPath: '/tools/'
+      preLoaderRoute: typeof AuthenticatedToolsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tools/cnpj': {
+      id: '/_authenticated/tools/cnpj'
+      path: '/tools/cnpj'
+      fullPath: '/tools/cnpj'
+      preLoaderRoute: typeof AuthenticatedToolsCnpjRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tools/ncm': {
+      id: '/_authenticated/tools/ncm'
+      path: '/tools/ncm'
+      fullPath: '/tools/ncm'
+      preLoaderRoute: typeof AuthenticatedToolsNcmRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tools/sefaz': {
+      id: '/_authenticated/tools/sefaz'
+      path: '/tools/sefaz'
+      fullPath: '/tools/sefaz'
+      preLoaderRoute: typeof AuthenticatedToolsSefazRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -270,7 +327,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
   AuthenticatedFiscalRoute: typeof AuthenticatedFiscalRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
-  AuthenticatedToolsRoute: typeof AuthenticatedToolsRoute
+  AuthenticatedToolsCnpjRoute: typeof AuthenticatedToolsCnpjRoute
+  AuthenticatedToolsNcmRoute: typeof AuthenticatedToolsNcmRoute
+  AuthenticatedToolsSefazRoute: typeof AuthenticatedToolsSefazRoute
+  AuthenticatedToolsIndexRoute: typeof AuthenticatedToolsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -281,7 +341,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
   AuthenticatedFiscalRoute: AuthenticatedFiscalRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
-  AuthenticatedToolsRoute: AuthenticatedToolsRoute,
+  AuthenticatedToolsCnpjRoute: AuthenticatedToolsCnpjRoute,
+  AuthenticatedToolsNcmRoute: AuthenticatedToolsNcmRoute,
+  AuthenticatedToolsSefazRoute: AuthenticatedToolsSefazRoute,
+  AuthenticatedToolsIndexRoute: AuthenticatedToolsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

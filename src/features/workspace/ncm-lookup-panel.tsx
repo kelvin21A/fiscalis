@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { AlertTriangle, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { getTaxProfileForNcm, searchNcm } from "./ncm-engine";
@@ -7,8 +7,13 @@ function isEightDigitNcm(value: string): boolean {
   return /^\d{8}$/.test(value.replace(/[.\s]/g, ""));
 }
 
-export function NcmLookupPanel() {
-  const [term, setTerm] = useState("");
+export function NcmLookupPanel({
+  term,
+  onTermChange,
+}: {
+  term: string;
+  onTermChange: (term: string) => void;
+}) {
   const results = useMemo(() => searchNcm(term), [term]);
   const normalizedTerm = term.replace(/[.\s]/g, "");
   const exactProfile = isEightDigitNcm(term) ? getTaxProfileForNcm(normalizedTerm) : null;
@@ -29,7 +34,7 @@ export function NcmLookupPanel() {
         Código NCM ou palavra-chave
         <Input
           value={term}
-          onChange={(event) => setTerm(event.target.value)}
+          onChange={(event) => onTermChange(event.target.value)}
           placeholder="Ex.: 30049099 ou medicamentos"
           inputMode="search"
           autoComplete="off"

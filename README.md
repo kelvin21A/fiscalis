@@ -4,13 +4,17 @@ Fundação modular de uma plataforma de inteligência tributária para escritór
 
 ## Disponível nesta etapa
 
-- Autenticação, perfil pessoal com edição do nome de exibição e ambientes de trabalho.
-- Criação de ambientes para escritórios ou empresas independentes.
-- Cadastro e busca de organizações, com histórico de ações.
-- CNPJ obrigatório e validado no cadastro da matriz, com novos estabelecimentos pela página Cadastro e cálculos.
+- Autenticação, perfil pessoal e ambientes isolados para escritórios ou empresas independentes.
+- Empresas e estabelecimentos com CNPJ numérico ou alfanumérico validado, busca e histórico de ações.
+- Consulta cadastral pública por CNPJ para preenchimento assistido, sempre sujeita à conferência do usuário.
 - Perfis fiscais por vigência com regime, CNAE, UF, município e fonte de confirmação.
 - Simulação do Simples Nacional por anexo, RBT12 e Fator R; cálculo por parâmetros explícitos, memória e histórico privado.
-- Estrutura para estabelecimentos, produtos, serviços, documentos, análises e tarefas futuras.
+- Importação privada de XML NF-e/NFC-e com parser seguro, chave de acesso, titularidade e totais validados.
+- Diagnóstico preliminar por item com NCM, CFOP, CST/CSOSN e evidências de PIS/COFINS monofásico e ICMS-ST.
+- Central de ferramentas e páginas dedicadas para Monitor SEFAZ, pesquisa de NCM e consulta de CNPJ.
+- Monitor oficial da NF-e para 27 UFs e servidores SVC, sem tratar falha do monitor como indisponibilidade confirmada.
+- Pesquisa de NCM por famílias de triagem e fontes legais, sem atribuir enquadramento ou alíquota automaticamente.
+- Validação de certificado A1 no servidor com titularidade ICP-Brasil e vigência; metadados exibidos apenas na sessão nesta etapa.
 - Arquivos fiscais em armazenamento privado e acesso aos dados protegido por RLS.
 
 ## Verificação da fundação
@@ -21,9 +25,11 @@ Os testes locais de validação e navegação ficam em `src/test`; execute `bun 
 
 ## Limites desta etapa
 
-Importação e análise de XML, pesquisa tributária, simulação da reforma, catálogos pela interface, convites e gestão visual de concessões ainda não estão disponíveis. As tarefas de processamento são apenas uma estrutura futura, sem consumidor ativo. Nenhuma classificação fiscal ou valor tributário é preenchido automaticamente. A confirmação por e-mail e os fluxos externos de login não foram exercitados nesta verificação.
+A plataforma ainda não baixa documentos diretamente da Receita, não transmite NF-e e não emite DAS. A consulta pública de CNPJ usa dados cadastrais agregados pela BrasilAPI e não substitui a confirmação oficial. A pesquisa de NCM é uma triagem de famílias, não uma tabela fiscal completa nem recomendação automática de CST, CSOSN, CEST ou alíquota. O diagnóstico do XML evidencia o que está declarado no arquivo e não calcula economia tributária sem validação profissional.
 
-O Simples Nacional está limitado ao cenário ordinário confirmado pelo usuário: empresa com mais de 12 meses, receitas internas por competência, RBT12 consolidada até R$ 3.600.000, competências de 2018 a 2026, sem substituição tributária, monofásicos, exportação, retenção de ISS, benefícios ou sublimite excedido. Cada simulação representa uma atividade/anexo, não o DAS total; o Anexo IV não inclui CPP. CNPJ identifica o estabelecimento, mas não define regime ou alíquota. Não há consulta automática à Receita Federal nem emissão de DAS. A apuração oficial exige validação profissional.
+O monitor consulta a página pública de disponibilidade da NF-e, não publica cStat e não discrimina todos os serviços de NFC-e. Falha na consulta ao monitor não confirma indisponibilidade da SEFAZ nem autoriza contingência. Os metadados do certificado A1 ainda não são persistidos; catálogos completos pela interface, convites e gestão visual de concessões permanecem para etapas futuras. As tarefas de processamento são apenas uma estrutura futura, sem consumidor ativo.
+
+O Simples Nacional está limitado ao cenário ordinário confirmado pelo usuário: empresa com mais de 12 meses, receitas internas por competência, RBT12 consolidada até R$ 3.600.000, competências de 2018 a 2026, sem substituição tributária, monofásicos, exportação, retenção de ISS, benefícios ou sublimite excedido. Cada simulação representa uma atividade/anexo, não o DAS total; o Anexo IV não inclui CPP. CNPJ identifica o estabelecimento, mas não define regime ou alíquota. A apuração oficial exige validação profissional.
 
 ## Cooperação com outra IA de código
 

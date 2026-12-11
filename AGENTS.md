@@ -37,3 +37,4 @@ use the editor.
 - Keep profile edits in the workspace feature, deriving the profile ID from authenticated context rather than input; personal preferences never assign access roles.
 - Load the fiscal screen through the authenticated workspace loader and prefetch its fiscal query for the resolved workspace, so selections and private data stay aligned.
 - Keep tax simulations explicitly versioned and scoped, with decimal arithmetic tests and persisted calculation/profile snapshots, so unsupported cases never appear as official tax assessments.
+- Compose the tool catalog from dedicated routes under `/tools`; preserve workspace, company and establishment search parameters between related screens and keep NCM searches shareable in the URL.

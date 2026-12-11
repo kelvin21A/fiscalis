@@ -42,7 +42,7 @@ import { ProfileForm } from "./profile-form";
 import { FiscalPanel } from "./fiscal-panel";
 import { DocumentsPanel } from "./documents-panel";
 import { SefazStatusBadge } from "./sefaz-status-badge";
-import { ToolsPanel } from "./tools-panel";
+import { ToolsPanel, type ToolView } from "./tools-panel";
 import { CompaniesHub } from "./companies-hub";
 import { lookupPublicCnpj, type PublicCnpjData } from "./cnpj-lookup";
 import { updateMainEstablishmentLocation } from "./workspace.functions";
@@ -76,7 +76,7 @@ const navigation = [
   { title: "Empresas & Filiais", icon: Building2, to: "/companies", section: "companies" },
   { title: "Documentos fiscais", icon: FileText, to: "/documents", section: "documents" },
   { title: "Apuração tributária", icon: FlaskConical, to: "/fiscal", section: "fiscal" },
-  { title: "Monitor SEFAZ", icon: Activity, to: "/tools", section: "tools" },
+  { title: "Ferramentas fiscais", icon: Activity, to: "/tools", section: "tools" },
   { title: "Configurações", icon: Settings2, to: "/settings", section: "settings" },
 ] as const;
 const titles: Record<WorkspaceSection, string> = {
@@ -86,7 +86,19 @@ const titles: Record<WorkspaceSection, string> = {
   catalog: "Produtos e serviços",
   settings: "Configurações",
   fiscal: "Apuração tributária",
-  tools: "Monitor SEFAZ",
+  tools: "Central de ferramentas",
+};
+const toolTitles: Record<ToolView, string> = {
+  hub: "Central de ferramentas",
+  sefaz: "Monitor SEFAZ",
+  ncm: "Pesquisa de NCM",
+  cnpj: "Consulta pública de CNPJ",
+};
+const toolSubtitles: Record<ToolView, string> = {
+  hub: "Acesse os recursos fiscais em um fluxo conectado, sem perder o contexto da empresa.",
+  sefaz: "Acompanhe o autorizador da filial e a disponibilidade oficial nas 27 UFs.",
+  ncm: "Pesquise famílias de NCM e identifique pontos de conferência tributária.",
+  cnpj: "Consulte dados públicos e compare com o estabelecimento selecionado.",
 };
 export function Brand() {
   return (
@@ -105,11 +117,15 @@ export function PrivateWorkspace({
   tenantId,
   companyId,
   establishmentId,
+  tool = "hub",
+  ncmTerm = "",
 }: {
   section: WorkspaceSection;
   tenantId: string | null;
   companyId?: string | undefined;
   establishmentId?: string | undefined;
+  tool?: ToolView;
+  ncmTerm?: string;
 }) {
   const { data } = useSuspenseQuery(workspaceQuery(tenantId));
   return (
@@ -119,6 +135,8 @@ export function PrivateWorkspace({
       signedIn
       companyId={companyId}
       establishmentId={establishmentId}
+      tool={tool}
+      ncmTerm={ncmTerm}
     />
   );
 }
@@ -144,12 +162,16 @@ export function WorkspaceView({
   signedIn,
   companyId,
   establishmentId,
+  tool = "hub",
+  ncmTerm = "",
 }: {
   data: WorkspaceData;
   section: WorkspaceSection;
   signedIn: boolean;
   companyId?: string | undefined;
   establishmentId?: string | undefined;
+  tool?: ToolView;
+  ncmTerm?: string;
 }) {
   const [mobile, setMobile] = useState(false);
   const [dialog, setDialog] = useState<"workspace" | "company" | "help" | null>(null);
@@ -170,6 +192,7 @@ export function WorkspaceView({
   const lookupCompanyCnpj = useServerFn(lookupPublicCnpj);
   const saveMainLocation = useServerFn(updateMainEstablishmentLocation);
   const selected = data.selected;
+  const currentTitle = section === "tools" ? toolTitles[tool] : titles[section];
   const statusOrganization =
     data.organizations.find((organization) => organization.id === companyId) ??
     data.organizations[0];
@@ -466,7 +489,7 @@ export function WorkspaceView({
             <div className="topbar-path">
               <span>Workspace</span>
               <ChevronRight size={12} />
-              <strong>{titles[section]}</strong>
+              <strong>{currentTitle}</strong>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -506,7 +529,7 @@ export function WorkspaceView({
           <div className="heading-row">
             <div>
               <div className="text-[10px] text-muted-foreground mb-2">SEU PAINEL FISCAL</div>
-              <h1 className="page-title">{titles[section]}</h1>
+              <h1 className="page-title">{currentTitle}</h1>
               <p className="page-subtitle">
                 {section === "overview"
                   ? "Uma visão unificada das suas empresas e documentos fiscais."
@@ -519,7 +542,7 @@ export function WorkspaceView({
                         : section === "fiscal"
                           ? "Simule tributos e consulte perfis fiscais e memórias de cálculo."
                           : section === "tools"
-                            ? "Acompanhe a disponibilidade estadual e consulte dados públicos de CNPJ."
+                            ? toolSubtitles[tool]
                             : "Gerencie perfil, ambientes e histórico de auditoria."}
               </p>
             </div>
@@ -819,9 +842,12 @@ export function WorkspaceView({
           {section === "tools" &&
             (selected ? (
               <ToolsPanel
+                tenantId={selected.id}
                 organizations={data.organizations}
                 initialCompanyId={companyId}
                 initialEstablishmentId={establishmentId}
+                view={tool}
+                ncmTerm={ncmTerm}
               />
             ) : (
               <Empty
@@ -984,8 +1010,9 @@ export function WorkspaceView({
           </DialogHeader>
           {dialog === "help" ? (
             <div className="text-sm text-muted-foreground leading-7">
-              Acesse o cadastro de empresas, documentos fiscais, apuração tributária, monitor SEFAZ
-              e configurações do ambiente pela navegação principal.
+              Acesse empresas, documentos e apuração pela navegação principal. Na Central de
+              ferramentas, abra Monitor SEFAZ, pesquisa de NCM, consulta de CNPJ e atalhos para
+              análise de XML e certificado digital.
             </div>
           ) : (
             <form

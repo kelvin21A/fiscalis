@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -73,6 +74,7 @@ export function DocumentsPanel({
       match.companyId === company?.id && match.establishmentId === selectedEstablishment?.id,
   );
   const diagnosis = parsed ? diagnoseNcmSegregation(parsed) : null;
+  const parsedItems = parsed?.items ?? [];
 
   const readXmlFile = async (selectedFile: File | null) => {
     setFile(selectedFile);
@@ -290,6 +292,106 @@ export function DocumentsPanel({
                 como receita de venda para estimar segregação no DAS.
               </p>
             )}
+          </section>
+        )}
+        {diagnosis && parsedItems.length > 0 && (
+          <section className="rounded-md border border-border" aria-label="Análise fiscal por item">
+            <div className="border-b border-border p-4">
+              <h3 className="font-semibold">Análise item a item</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Revise as evidências declaradas no XML e abra a pesquisa de NCM com o código já
+                preenchido.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="data-table min-w-[72rem]">
+                <thead>
+                  <tr>
+                    <th>Item / produto</th>
+                    <th>NCM / CFOP</th>
+                    <th>Valor após descontos</th>
+                    <th>PIS / COFINS</th>
+                    <th>ICMS-ST</th>
+                    <th>Próxima ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {diagnosis.items.map((item) => {
+                    const source = parsedItems.find(
+                      (candidate) => candidate.itemNumber === item.itemNumber,
+                    );
+                    return (
+                      <tr key={item.itemNumber}>
+                        <td>
+                          <span className="font-medium">
+                            {item.itemNumber} · {source?.description ?? "Produto não identificado"}
+                          </span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            Código {source?.productCode ?? "não informado"}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="font-mono">{item.ncm ?? "NCM ausente"}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            CFOP {source?.cfop ?? "não informado"}
+                          </span>
+                        </td>
+                        <td>{money(item.revenueCents)}</td>
+                        <td>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs ${
+                              item.monophaseCstIndicated
+                                ? "bg-warning-soft text-warning"
+                                : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {item.monophaseCstIndicated
+                              ? "CST 04 nos dois tributos"
+                              : `CST ${source?.pis.cstOrCsosn ?? "—"} / ${source?.cofins.cstOrCsosn ?? "—"}`}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs ${
+                              item.icmsStIndicated
+                                ? "bg-info-soft text-info"
+                                : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {item.icmsStIndicated
+                              ? "Evidência declarada"
+                              : "Sem evidência no XML"}
+                          </span>
+                        </td>
+                        <td>
+                          {item.ncm ? (
+                            <Button asChild variant="ghost" size="sm">
+                              <Link
+                                to="/tools/ncm"
+                                search={{
+                                  workspace: tenantId,
+                                  company: company?.id,
+                                  establishment: selectedEstablishment?.id,
+                                  ncm: item.ncm,
+                                }}
+                              >
+                                Revisar NCM
+                              </Link>
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Informar NCM</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="border-t border-border p-4 text-xs text-muted-foreground">
+              A tabela organiza evidências do documento; não atribui enquadramento legal nem altera
+              valores de tributos.
+            </p>
           </section>
         )}
         {error && (
