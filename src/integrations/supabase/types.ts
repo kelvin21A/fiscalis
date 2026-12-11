@@ -246,6 +246,13 @@ export type Database = {
       }
       establishments: {
         Row: {
+          certificate_fingerprint: string | null
+          certificate_issuer_common_name: string | null
+          certificate_status: string | null
+          certificate_subject_cnpj: string | null
+          certificate_subject_common_name: string | null
+          certificate_valid_from: string | null
+          certificate_valid_to: string | null
           cnpj: string
           created_at: string
           id: string
@@ -257,6 +264,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          certificate_fingerprint?: string | null
+          certificate_issuer_common_name?: string | null
+          certificate_status?: string | null
+          certificate_subject_cnpj?: string | null
+          certificate_subject_common_name?: string | null
+          certificate_valid_from?: string | null
+          certificate_valid_to?: string | null
           cnpj: string
           created_at?: string
           id?: string
@@ -267,6 +281,13 @@ export type Database = {
           tenant_id: string
         }
         Update: {
+          certificate_fingerprint?: string | null
+          certificate_issuer_common_name?: string | null
+          certificate_status?: string | null
+          certificate_subject_cnpj?: string | null
+          certificate_subject_common_name?: string | null
+          certificate_valid_from?: string | null
+          certificate_valid_to?: string | null
           cnpj?: string
           created_at?: string
           id?: string
@@ -286,54 +307,290 @@ export type Database = {
           },
         ]
       }
+      fiscal_document_items: {
+        Row: {
+          cest: string | null
+          cfop: string
+          created_at: string
+          description: string
+          discount_amount: number
+          document_id: string
+          establishment_id: string | null
+          freight_amount: number
+          gross_amount: number
+          id: string
+          insurance_amount: number
+          item_number: number
+          ncm: string | null
+          organization_id: string
+          other_expenses_amount: number
+          product_code: string
+          quantity: number
+          tenant_id: string
+          unit: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cest?: string | null
+          cfop: string
+          created_at?: string
+          description: string
+          discount_amount?: number
+          document_id: string
+          establishment_id?: string | null
+          freight_amount?: number
+          gross_amount?: number
+          id?: string
+          insurance_amount?: number
+          item_number: number
+          ncm?: string | null
+          organization_id: string
+          other_expenses_amount?: number
+          product_code: string
+          quantity: number
+          tenant_id: string
+          unit?: string | null
+        }
+        Update: {
+          cest?: string | null
+          cfop?: string
+          created_at?: string
+          description?: string
+          discount_amount?: number
+          document_id?: string
+          establishment_id?: string | null
+          freight_amount?: number
+          gross_amount?: number
+          id?: string
+          insurance_amount?: number
+          item_number?: number
+          ncm?: string | null
+          organization_id?: string
+          other_expenses_amount?: number
+          product_code?: string
+          quantity?: number
+          tenant_id?: string
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_document_items_tenant_id_organization_id_document_i_fkey"
+            columns: ["tenant_id", "organization_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_documents"
+            referencedColumns: ["tenant_id", "organization_id", "id"]
+          },
+          {
+            foreignKeyName: "fiscal_document_items_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      fiscal_document_taxes: {
+        Row: {
+          created_at: string
+          cst_csosn: string | null
+          document_id: string
+          establishment_id: string | null
+          id: string
+          item_id: string
+          organization_id: string
+          origin: string | null
+          rate_percent: number
+          tax_amount: number
+          tax_base: number
+          tax_code: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cst_csosn?: string | null
+          document_id: string
+          establishment_id?: string | null
+          id?: string
+          item_id: string
+          organization_id: string
+          origin?: string | null
+          rate_percent?: number
+          tax_amount?: number
+          tax_base?: number
+          tax_code: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          cst_csosn?: string | null
+          document_id?: string
+          establishment_id?: string | null
+          id?: string
+          item_id?: string
+          organization_id?: string
+          origin?: string | null
+          rate_percent?: number
+          tax_amount?: number
+          tax_base?: number
+          tax_code?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_document_taxes_tenant_id_organization_id_document__fkey1"
+            columns: ["tenant_id", "organization_id", "document_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_document_items"
+            referencedColumns: [
+              "tenant_id",
+              "organization_id",
+              "document_id",
+              "id",
+            ]
+          },
+          {
+            foreignKeyName: "fiscal_document_taxes_tenant_id_organization_id_document_i_fkey"
+            columns: ["tenant_id", "organization_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_documents"
+            referencedColumns: ["tenant_id", "organization_id", "id"]
+          },
+          {
+            foreignKeyName: "fiscal_document_taxes_tenant_id_organization_id_fkey"
+            columns: ["tenant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "client_organizations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       fiscal_documents: {
         Row: {
           access_key: string | null
+          consistency: Json | null
           created_at: string
           document_number: string | null
           document_type: string
           establishment_id: string | null
           id: string
           issued_at: string | null
+          issuer_document: string | null
+          issuer_name: string | null
+          model: string | null
+          nature_of_operation: string | null
+          operation_type: string | null
           organization_id: string
           original_filename: string
+          parsed_at: string | null
+          parser_version: string | null
+          protocol_number: string | null
+          recipient_document: string | null
+          recipient_name: string | null
+          series: string | null
           sha256: string | null
           status: string
           storage_path: string
           tenant_id: string
+          total_cofins: number | null
+          total_discount: number | null
+          total_freight: number | null
+          total_icms: number | null
+          total_icms_base: number | null
+          total_icms_st: number | null
+          total_icms_st_base: number | null
+          total_insurance: number | null
+          total_invoice: number | null
+          total_ipi: number | null
+          total_issqn: number | null
+          total_other_expenses: number | null
+          total_pis: number | null
+          total_products: number | null
           uploaded_by: string
         }
         ComputedFields: never
         Insert: {
           access_key?: string | null
+          consistency?: Json | null
           created_at?: string
           document_number?: string | null
           document_type: string
           establishment_id?: string | null
           id?: string
           issued_at?: string | null
+          issuer_document?: string | null
+          issuer_name?: string | null
+          model?: string | null
+          nature_of_operation?: string | null
+          operation_type?: string | null
           organization_id: string
           original_filename: string
+          parsed_at?: string | null
+          parser_version?: string | null
+          protocol_number?: string | null
+          recipient_document?: string | null
+          recipient_name?: string | null
+          series?: string | null
           sha256?: string | null
           status?: string
           storage_path: string
           tenant_id: string
+          total_cofins?: number | null
+          total_discount?: number | null
+          total_freight?: number | null
+          total_icms?: number | null
+          total_icms_base?: number | null
+          total_icms_st?: number | null
+          total_icms_st_base?: number | null
+          total_insurance?: number | null
+          total_invoice?: number | null
+          total_ipi?: number | null
+          total_issqn?: number | null
+          total_other_expenses?: number | null
+          total_pis?: number | null
+          total_products?: number | null
           uploaded_by?: string
         }
         Update: {
           access_key?: string | null
+          consistency?: Json | null
           created_at?: string
           document_number?: string | null
           document_type?: string
           establishment_id?: string | null
           id?: string
           issued_at?: string | null
+          issuer_document?: string | null
+          issuer_name?: string | null
+          model?: string | null
+          nature_of_operation?: string | null
+          operation_type?: string | null
           organization_id?: string
           original_filename?: string
+          parsed_at?: string | null
+          parser_version?: string | null
+          protocol_number?: string | null
+          recipient_document?: string | null
+          recipient_name?: string | null
+          series?: string | null
           sha256?: string | null
           status?: string
           storage_path?: string
           tenant_id?: string
+          total_cofins?: number | null
+          total_discount?: number | null
+          total_freight?: number | null
+          total_icms?: number | null
+          total_icms_base?: number | null
+          total_icms_st?: number | null
+          total_icms_st_base?: number | null
+          total_insurance?: number | null
+          total_invoice?: number | null
+          total_ipi?: number | null
+          total_issqn?: number | null
+          total_other_expenses?: number | null
+          total_pis?: number | null
+          total_products?: number | null
           uploaded_by?: string
         }
         Relationships: [
