@@ -54,7 +54,6 @@ export function DocumentsPanel({
   const navigate = useNavigate();
   const uploadXml = useServerFn(uploadFiscalXml);
   const uploadMutation = useMutation({ mutationFn: uploadXml });
-  const busy = uploadMutation.isPending;
   const [companyId, setCompanyId] = useState(initialCompanyId ?? "");
   const [establishmentId, setEstablishmentId] = useState(initialEstablishmentId ?? "");
   const [file, setFile] = useState<File | null>(null);
@@ -62,7 +61,6 @@ export function DocumentsPanel({
   const [parsed, setParsed] = useState<ParsedFiscalDocument | null>(null);
   const [matches, setMatches] = useState<EstablishmentMatch[]>([]);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setCompanyId(initialCompanyId ?? "");
@@ -76,8 +74,6 @@ export function DocumentsPanel({
     (match) =>
       match.companyId === company?.id && match.establishmentId === selectedEstablishment?.id,
   );
-  const diagnosis = parsed ? diagnoseNcmSegregation(parsed) : null;
-  const parsedItems = parsed?.items ?? [];
 
   const readXmlFile = async (selectedFile: File | null) => {
     setFile(selectedFile);
@@ -124,7 +120,6 @@ export function DocumentsPanel({
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
     setError("");
     if (!file || !parsed || !company || !selectedEstablishment) {
       setError("Selecione o XML e confirme a empresa e o estabelecimento correspondentes.");
@@ -140,9 +135,8 @@ export function DocumentsPanel({
       return;
     }
 
-    setBusy(true);
     try {
-      await uploadXml({
+      const result = await uploadMutation.mutateAsync({
         data: {
           tenantId,
           organizationId: company.id,
@@ -152,18 +146,20 @@ export function DocumentsPanel({
         },
       });
       await queryClient.invalidateQueries({ queryKey: ["workspace", tenantId] });
-      toast.success("XML armazenado e vinculado ao estabelecimento.");
-      setFile(null);
-      setXmlContent("");
-      setParsed(null);
-      setMatches([]);
-      form.reset();
+      toast.success("XML e análise item a item armazenados com segurança.");
+      await navigate({
+        to: "/documents/$documentId",
+        params: { documentId: result.documentId },
+        search: {
+          workspace: tenantId,
+          company: company.id,
+          establishment: selectedEstablishment.id,
+        },
+      });
     } catch (uploadError) {
       setError(
         uploadError instanceof Error ? uploadError.message : "Não foi possível importar o XML.",
       );
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -246,156 +242,15 @@ export function DocumentsPanel({
             <p className="text-muted-foreground">
               {parsed.items.length} item(ns) · Total {money(parsed.totals.invoiceTotalCents)}
             </p>
-            {!parsed.consistency.productsMatch && (
-              <p className="mt-1 text-warning">
-                A soma dos itens diverge do total de produtos declarado no XML.
-              </p>
-            )}
           </div>
         )}
-        {diagnosis && (
-          <section
-            className={`rounded-md border p-4 ${
-              diagnosis.isOutgoingRevenue
-                ? "border-warning/30 bg-warning-soft"
-                : "border-border bg-muted"
-            }`}
-            aria-label="Diagnóstico tributário preliminar do XML"
-          >
-            <h3 className="font-semibold">
-              {diagnosis.isOutgoingRevenue
-                ? "Alerta de possível segregação tributária"
-                : "Diagnóstico de receita indisponível"}
-            </h3>
-            {diagnosis.isOutgoingRevenue ? (
-              <>
-                <p className="mt-1 text-sm">
-                  {money(diagnosis.monophaseCstIndicatedRevenueCents)} em itens declaram CST 04
-                  simultaneamente para PIS e COFINS; {money(diagnosis.icmsStIndicatedRevenueCents)}{" "}
-                  apresentam evidência de ICMS-ST no XML.
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  São valores de itens para conferência, não economia calculada. O enquadramento
-                  depende da descrição e NCM exatos, legislação vigente, regime e período de
-                  apuração. A estimativa de economia no DAS não é calculada sem esses dados e
-                  validação no PGDAS-D.
-                </p>
-                {diagnosis.items.some(
-                  (item) => item.ncmProfile.monophaseStatus === "review_required",
-                ) && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Há NCM(s) em famílias sujeitas a conferência legal. A família não confirma, por
-                    si só, a tributação monofásica ou ICMS-ST.
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="mt-1 text-sm text-muted-foreground">
-                O XML é uma operação de entrada ou não informa o tipo da operação. Não é tratado
-                como receita de venda para estimar segregação no DAS.
-              </p>
-            )}
-          </section>
-        )}
-        {diagnosis && parsedItems.length > 0 && (
-          <section className="rounded-md border border-border" aria-label="Análise fiscal por item">
-            <div className="border-b border-border p-4">
-              <h3 className="font-semibold">Análise item a item</h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Revise as evidências declaradas no XML e abra a pesquisa de NCM com o código já
-                preenchido.
-              </p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="data-table min-w-[72rem]">
-                <thead>
-                  <tr>
-                    <th>Item / produto</th>
-                    <th>NCM / CFOP</th>
-                    <th>Valor após descontos</th>
-                    <th>PIS / COFINS</th>
-                    <th>ICMS-ST</th>
-                    <th>Próxima ação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {diagnosis.items.map((item) => {
-                    const source = parsedItems.find(
-                      (candidate) => candidate.itemNumber === item.itemNumber,
-                    );
-                    return (
-                      <tr key={item.itemNumber}>
-                        <td>
-                          <span className="font-medium">
-                            {item.itemNumber} · {source?.description ?? "Produto não identificado"}
-                          </span>
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            Código {source?.productCode ?? "não informado"}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="font-mono">{item.ncm ?? "NCM ausente"}</span>
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            CFOP {source?.cfop ?? "não informado"}
-                          </span>
-                        </td>
-                        <td>{money(item.revenueCents)}</td>
-                        <td>
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-1 text-xs ${
-                              item.monophaseCstIndicated
-                                ? "bg-warning-soft text-warning"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {item.monophaseCstIndicated
-                              ? "CST 04 nos dois tributos"
-                              : `CST ${source?.pis.cstOrCsosn ?? "—"} / ${source?.cofins.cstOrCsosn ?? "—"}`}
-                          </span>
-                        </td>
-                        <td>
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-1 text-xs ${
-                              item.icmsStIndicated
-                                ? "bg-info-soft text-info"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {item.icmsStIndicated
-                              ? "Evidência declarada"
-                              : "Sem evidência no XML"}
-                          </span>
-                        </td>
-                        <td>
-                          {item.ncm ? (
-                            <Button asChild variant="ghost" size="sm">
-                              <Link
-                                to="/tools/ncm"
-                                search={{
-                                  workspace: tenantId,
-                                  company: company?.id,
-                                  establishment: selectedEstablishment?.id,
-                                  ncm: item.ncm,
-                                }}
-                              >
-                                Revisar NCM
-                              </Link>
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">Informar NCM</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <p className="border-t border-border p-4 text-xs text-muted-foreground">
-              A tabela organiza evidências do documento; não atribui enquadramento legal nem altera
-              valores de tributos.
-            </p>
-          </section>
+        {parsed && (
+          <DocumentAnalysis
+            document={parsed}
+            tenantId={tenantId}
+            companyId={company?.id}
+            establishmentId={selectedEstablishment?.id}
+          />
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive break-words">
@@ -405,9 +260,9 @@ export function DocumentsPanel({
         <Button
           type="submit"
           className="self-start"
-          disabled={busy || !parsed || !selectedEstablishment || !detected}
+          disabled={uploadMutation.isPending || !parsed || !selectedEstablishment || !detected}
         >
-          {busy ? "Enviando…" : "Importar XML"}
+          {uploadMutation.isPending ? "Enviando…" : "Importar XML"}
         </Button>
       </form>
     </section>

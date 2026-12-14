@@ -835,15 +835,19 @@ export function WorkspaceView({
             ))}
           {section === "documents" &&
             (selected ? (
-              <>
-                <DocumentsPanel
-                  tenantId={selected.id}
-                  organizations={data.organizations}
-                  initialCompanyId={companyId}
-                  initialEstablishmentId={establishmentId}
-                />
-                <section className="data-section">{documentsTable}</section>
-              </>
+              documentId ? (
+                <DocumentDetailPanel tenantId={selected.id} documentId={documentId} />
+              ) : (
+                <>
+                  <DocumentsPanel
+                    tenantId={selected.id}
+                    organizations={data.organizations}
+                    initialCompanyId={companyId}
+                    initialEstablishmentId={establishmentId}
+                  />
+                  <section className="data-section">{documentsTable}</section>
+                </>
+              )
             ) : (
               <Empty
                 title="Nenhum ambiente selecionado"

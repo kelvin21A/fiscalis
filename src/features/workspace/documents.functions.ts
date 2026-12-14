@@ -141,3 +141,23 @@ export const uploadFiscalXml = createServerFn({ method: "POST" })
       consistency: parsed.consistency,
     };
   });
+
+const fiscalDocumentLookupSchema = z.object({
+  tenantId: z.string().uuid(),
+  documentId: z.string().uuid(),
+});
+
+export const loadFiscalDocument = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(fiscalDocumentLookupSchema)
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase
+      .from("fiscal_documents")
+      .select("*, fiscal_document_items(*, fiscal_document_taxes(*))")
+      .eq("tenant_id", data.tenantId)
+      .eq("id", data.documentId)
+      .maybeSingle();
+    if (result.error) throw new Error("Não foi possível carregar a análise do documento.");
+    if (!result.data) throw new Error("Documento fiscal não encontrado neste ambiente.");
+    return toFiscalDocumentDetail(result.data);
+  });
