@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/input";
 import { MAX_FISCAL_XML_BYTES, type ParsedFiscalDocument } from "./document-schemas";
 import { normalizeCnpj } from "./cnpj";
 import { parseNfeXml } from "./nfe-parser";
-import { diagnoseNcmSegregation } from "./ncm-engine";
 import { SefazStatusBadge } from "./sefaz-status-badge";
 import { uploadFiscalXml } from "./documents.functions";
+import { DocumentAnalysis } from "./document-analysis";
 import type { WorkspaceData } from "./queries";
 
 interface EstablishmentMatch {
@@ -51,7 +51,10 @@ export function DocumentsPanel({
   initialEstablishmentId?: string | undefined;
 }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const uploadXml = useServerFn(uploadFiscalXml);
+  const uploadMutation = useMutation({ mutationFn: uploadXml });
+  const busy = uploadMutation.isPending;
   const [companyId, setCompanyId] = useState(initialCompanyId ?? "");
   const [establishmentId, setEstablishmentId] = useState(initialEstablishmentId ?? "");
   const [file, setFile] = useState<File | null>(null);

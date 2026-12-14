@@ -4,6 +4,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeCnpj } from "./cnpj";
 import { MAX_FISCAL_XML_BYTES } from "./document-schemas";
 import { parseNfeXml } from "./nfe-parser";
+import {
+  buildDocumentPersistencePayload,
+  toFiscalDocumentDetail,
+} from "./document-persistence";
 
 const fiscalXmlUploadSchema = z.object({
   tenantId: z.string().uuid(),
@@ -99,38 +103,34 @@ export const uploadFiscalXml = createServerFn({ method: "POST" })
     });
     if (upload.error) throw new Error("Não foi possível armazenar o XML fiscal privado.");
 
-    const inserted = await context.supabase
-      .from("fiscal_documents")
-      .insert({
-        id: documentId,
-        tenant_id: data.tenantId,
-        organization_id: data.organizationId,
-        establishment_id: establishment.id,
-        document_type: parsed.documentType,
-        access_key: parsed.accessKey,
-        document_number: parsed.documentNumber,
-        issued_at: parsed.issuedAt,
-        original_filename: data.filename,
-        storage_path: storagePath,
-        sha256,
-        status: "uploaded",
-      })
-      .select("id")
-      .single();
-    if (inserted.error) {
+    const persistence = buildDocumentPersistencePayload({
+      documentId,
+      tenantId: data.tenantId,
+      organizationId: data.organizationId,
+      establishmentId: establishment.id,
+      filename: data.filename,
+      storagePath,
+      sha256,
+      parsed,
+    });
+    const stored = await context.supabase.rpc("store_fiscal_document", {
+      p_document: persistence.document,
+      p_items: persistence.items,
+    });
+    if (stored.error) {
       const cleanup = await storage.remove([storagePath]);
       if (cleanup.error) {
         throw new Error(
-          "O XML foi armazenado, mas o registro não foi salvo e a limpeza automática falhou. Contate o suporte.",
+          "O XML foi armazenado, mas a análise não foi salva e a limpeza automática falhou. Contate o suporte.",
         );
       }
       throw new Error(
-        "Não foi possível registrar a nota fiscal. Verifique sua permissão e tente novamente.",
+        "Não foi possível registrar a análise da nota fiscal. Verifique sua permissão e tente novamente.",
       );
     }
 
     return {
-      documentId: inserted.data.id,
+      documentId: stored.data,
       establishmentId: establishment.id,
       documentType: parsed.documentType,
       accessKey: parsed.accessKey,

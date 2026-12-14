@@ -1021,6 +1021,10 @@ export type Database = {
         }
         Returns: string
       }
+      store_fiscal_document: {
+        Args: { p_document: Json; p_items: Json }
+        Returns: string
+      }
       valid_cnpj: { Args: { value: string }; Returns: boolean }
     }
     Enums: {

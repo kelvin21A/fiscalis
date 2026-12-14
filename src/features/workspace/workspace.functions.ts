@@ -13,7 +13,7 @@ export const loadWorkspace = createServerFn({ method: 'GET' }).middleware([requi
   if (!selected) return { workspaces: workspaces ?? [], selected: null, organizations: [], documents: [], tasks: [], audit: [], productCount: 0, serviceCount: 0, establishmentCount: 0, userEmail: String(context.claims['email'] ?? ''), displayName };
   const [organizations, documents, tasks, audit, products, services, establishments] = await Promise.all([
     db.from('client_organizations').select('id,legal_name,trade_name,status,created_at,establishments(id,cnpj,name,state_code)').eq('tenant_id', selected.id).order('created_at', { ascending: false }),
-    db.from('fiscal_documents').select('id,original_filename,document_type,status,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }).limit(8),
+    db.from('fiscal_documents').select('id,tenant_id,organization_id,establishment_id,original_filename,document_type,status,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }).limit(8),
     db.from('processing_tasks').select('id,task_type,status,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }).limit(8),
     db.from('audit_events').select('id,action,entity_type,created_at').eq('tenant_id', selected.id).order('created_at', { ascending: false }).limit(12),
     db.from('products').select('id', { count: 'exact', head: true }).eq('tenant_id', selected.id),

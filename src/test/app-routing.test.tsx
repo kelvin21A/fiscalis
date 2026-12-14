@@ -15,7 +15,13 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/tools", "/tools/sefaz", "/tools/ncm", "/tools/cnpj"])(
+  it.each([
+    "/tools",
+    "/tools/sefaz",
+    "/tools/ncm",
+    "/tools/cnpj",
+    "/documents/00000000-0000-0000-0000-000000000001",
+  ])(
     "matches the dedicated tool page %s",
     (path) => {
       const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });

@@ -41,6 +41,7 @@ import { workspaceQuery, emptyWorkspace, type WorkspaceData } from "./queries";
 import { ProfileForm } from "./profile-form";
 import { FiscalPanel } from "./fiscal-panel";
 import { DocumentsPanel } from "./documents-panel";
+import { DocumentDetailPanel } from "./document-detail-panel";
 import { SefazStatusBadge } from "./sefaz-status-badge";
 import { ToolsPanel, type ToolView } from "./tools-panel";
 import { CompaniesHub } from "./companies-hub";
@@ -119,6 +120,7 @@ export function PrivateWorkspace({
   establishmentId,
   tool = "hub",
   ncmTerm = "",
+  documentId,
 }: {
   section: WorkspaceSection;
   tenantId: string | null;
@@ -126,6 +128,7 @@ export function PrivateWorkspace({
   establishmentId?: string | undefined;
   tool?: ToolView;
   ncmTerm?: string;
+  documentId?: string | undefined;
 }) {
   const { data } = useSuspenseQuery(workspaceQuery(tenantId));
   return (
@@ -137,6 +140,7 @@ export function PrivateWorkspace({
       establishmentId={establishmentId}
       tool={tool}
       ncmTerm={ncmTerm}
+      documentId={documentId}
     />
   );
 }
@@ -164,6 +168,7 @@ export function WorkspaceView({
   establishmentId,
   tool = "hub",
   ncmTerm = "",
+  documentId,
 }: {
   data: WorkspaceData;
   section: WorkspaceSection;
@@ -172,6 +177,7 @@ export function WorkspaceView({
   establishmentId?: string | undefined;
   tool?: ToolView;
   ncmTerm?: string;
+  documentId?: string | undefined;
 }) {
   const [mobile, setMobile] = useState(false);
   const [dialog, setDialog] = useState<"workspace" | "company" | "help" | null>(null);
@@ -192,7 +198,12 @@ export function WorkspaceView({
   const lookupCompanyCnpj = useServerFn(lookupPublicCnpj);
   const saveMainLocation = useServerFn(updateMainEstablishmentLocation);
   const selected = data.selected;
-  const currentTitle = section === "tools" ? toolTitles[tool] : titles[section];
+  const currentTitle =
+    section === "tools"
+      ? toolTitles[tool]
+      : section === "documents" && documentId
+        ? "Análise do documento"
+        : titles[section];
   const statusOrganization =
     data.organizations.find((organization) => organization.id === companyId) ??
     data.organizations[0];
