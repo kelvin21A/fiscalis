@@ -48,12 +48,14 @@ function ToolContext({
   company,
   establishment,
   view,
+  ncmTerm,
 }: {
   tenantId: string;
   organizations: WorkspaceData["organizations"];
   company: WorkspaceData["organizations"][number] | undefined;
   establishment: WorkspaceData["organizations"][number]["establishments"][number] | undefined;
-  view: "sefaz" | "cnpj";
+  view: "sefaz" | "cnpj" | "ncm";
+  ncmTerm?: string;
 }) {
   const navigate = useNavigate();
   const establishments = company?.establishments ?? [];
@@ -62,6 +64,11 @@ function ToolContext({
     const search = { workspace: tenantId, company: companyId, establishment: establishmentId };
     if (view === "cnpj") {
       void navigate({ to: "/tools/cnpj", search });
+    } else if (view === "ncm") {
+      void navigate({
+        to: "/tools/ncm",
+        search: { ...search, ncm: ncmTerm || undefined },
+      });
     } else {
       void navigate({ to: "/tools/sefaz", search });
     }
@@ -118,6 +125,37 @@ function ToolContext({
   );
 }
 
+function ToolSubnav({
+  search,
+  active,
+}: {
+  search: { workspace: string; company?: string | undefined; establishment?: string | undefined };
+  active: ToolView;
+}) {
+  const items = [
+    { title: "Todas", to: "/tools", value: "hub" as const },
+    { title: "SEFAZ", to: "/tools/sefaz", value: "sefaz" as const },
+    { title: "NCM", to: "/tools/ncm", value: "ncm" as const },
+    { title: "CNPJ", to: "/tools/cnpj", value: "cnpj" as const },
+  ];
+
+  return (
+    <nav className="tool-subnav" aria-label="Navegação das ferramentas">
+      {items.map((item) => (
+        <Link
+          key={item.value}
+          to={item.to}
+          search={search}
+          className={active === item.value ? "active" : ""}
+          aria-current={active === item.value ? "page" : undefined}
+        >
+          {item.title}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function ToolsPanel({
   tenantId,
   organizations,
@@ -141,6 +179,7 @@ export function ToolsPanel({
     return (
       <div>
         <ToolBackLink search={contextSearch} />
+        <ToolSubnav search={contextSearch} active="sefaz" />
         {organizations.length > 0 && (
           <ToolContext
             tenantId={tenantId}
@@ -169,6 +208,17 @@ export function ToolsPanel({
     return (
       <div>
         <ToolBackLink search={contextSearch} />
+        <ToolSubnav search={contextSearch} active="ncm" />
+        {organizations.length > 0 && (
+          <ToolContext
+            tenantId={tenantId}
+            organizations={organizations}
+            company={company}
+            establishment={establishment}
+            view="ncm"
+            ncmTerm={ncmTerm}
+          />
+        )}
         <NcmLookupPanel
           term={ncmTerm}
           onTermChange={(term) =>
@@ -186,6 +236,7 @@ export function ToolsPanel({
     return (
       <div>
         <ToolBackLink search={contextSearch} />
+        <ToolSubnav search={contextSearch} active="cnpj" />
         {organizations.length > 0 && (
           <ToolContext
             tenantId={tenantId}
@@ -253,7 +304,8 @@ export function ToolsPanel({
 
   return (
     <div className="space-y-6">
-      <section className="data-section">
+      <ToolSubnav search={contextSearch} active="hub" />
+      <section className="tool-hub-section">
         <div className="section-head">
           <div>
             <h2>O que você precisa fazer?</h2>
@@ -263,32 +315,62 @@ export function ToolsPanel({
             <span className="live-label">{company.trade_name || company.legal_name}</span>
           )}
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {toolCards.map((tool) => (
-            <article
+        <div className="tool-quick-links" aria-label="Ferramentas rápidas">
+          {[
+            toolCards[1],
+            toolCards[0],
+            toolCards[2],
+          ].map((tool) => (
+            <Link
               key={tool.title}
-              className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-5"
+              to={tool.to}
+              search={contextSearch}
+              className="tool-quick-link"
             >
-              <span className="metric-icon mb-4">
+              <span className="tool-quick-icon">
                 <tool.icon size={18} />
               </span>
-              <h3 className="font-semibold">{tool.title}</h3>
-              <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">
-                {tool.description}
-              </p>
-              <p className="mt-4 text-xs text-muted-foreground">{tool.detail}</p>
-              <Button asChild variant="outline" size="sm" className="mt-5 self-start">
-                <Link to={tool.to} search={contextSearch}>
-                  {tool.action}
-                  <ArrowRight size={14} />
-                </Link>
-              </Button>
-            </article>
+              <span className="min-w-0">
+                <strong>{tool.title}</strong>
+                <small>{tool.description}</small>
+              </span>
+              <ArrowRight size={16} className="ml-auto shrink-0" />
+            </Link>
           ))}
         </div>
       </section>
 
-      <section className="data-section">
+      <div className="tool-flow-grid">
+        {[
+          { title: "Documentos e análise", tools: [toolCards[3]], step: "01" },
+          { title: "Apuração tributária", tools: [toolCards[4]], step: "02" },
+          { title: "Cadastros e certificados", tools: [toolCards[5]], step: "03" },
+        ].map((group) => (
+          <section key={group.title} className="tool-group">
+            <div className="tool-group-head">
+              <span>{group.step}</span>
+              <h2>{group.title}</h2>
+            </div>
+            {group.tools.map((tool) => (
+              <article key={tool.title} className="tool-flow-card">
+                <div>
+                  <h3>{tool.title}</h3>
+                  <p>{tool.description}</p>
+                  <small>{tool.detail}</small>
+                </div>
+                <Button asChild variant="outline" size="sm">
+                  <Link to={tool.to} search={contextSearch}>
+                    {tool.action}
+                    <ArrowRight size={14} />
+                  </Link>
+                </Button>
+              </article>
+            ))}
+          </section>
+        ))}
+      </div>
+
+      <section className="tool-hub-section">
         <div className="section-head">
           <div>
             <h2>Fluxo recomendado</h2>

@@ -54,8 +54,13 @@ export function DocumentsPanel({
   const navigate = useNavigate();
   const uploadXml = useServerFn(uploadFiscalXml);
   const uploadMutation = useMutation({ mutationFn: uploadXml });
-  const [companyId, setCompanyId] = useState(initialCompanyId ?? "");
-  const [establishmentId, setEstablishmentId] = useState(initialEstablishmentId ?? "");
+  const initialCompany =
+    organizations.find((entry) => entry.id === initialCompanyId) ?? organizations[0];
+  const initialEstablishment =
+    initialCompany?.establishments.find((entry) => entry.id === initialEstablishmentId) ??
+    initialCompany?.establishments[0];
+  const [companyId, setCompanyId] = useState(initialCompany?.id ?? "");
+  const [establishmentId, setEstablishmentId] = useState(initialEstablishment?.id ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [xmlContent, setXmlContent] = useState("");
   const [parsed, setParsed] = useState<ParsedFiscalDocument | null>(null);
@@ -63,9 +68,14 @@ export function DocumentsPanel({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setCompanyId(initialCompanyId ?? "");
-    setEstablishmentId(initialEstablishmentId ?? "");
-  }, [initialCompanyId, initialEstablishmentId]);
+    const nextCompany =
+      organizations.find((entry) => entry.id === initialCompanyId) ?? organizations[0];
+    const nextEstablishment =
+      nextCompany?.establishments.find((entry) => entry.id === initialEstablishmentId) ??
+      nextCompany?.establishments[0];
+    setCompanyId(nextCompany?.id ?? "");
+    setEstablishmentId(nextEstablishment?.id ?? "");
+  }, [initialCompanyId, initialEstablishmentId, organizations]);
 
   const company = organizations.find((entry) => entry.id === companyId) ?? organizations[0];
   const establishments = company?.establishments ?? [];
