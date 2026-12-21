@@ -172,4 +172,18 @@ describe("NCM tax triage engine", () => {
     expect(result.monophaseCstIndicatedRevenueCents).toBe(0);
     expect(result.icmsStIndicatedRevenueCents).toBe(0);
   });
+
+  it("does not infer CST 04 segregation when PIS and COFINS declare CST 07", () => {
+    const result = diagnoseNcmSegregation(
+      document("1", [
+        item(1, {
+          pis: tax("07"),
+          cofins: tax("07"),
+        }),
+      ]),
+    );
+
+    expect(result.monophaseCstIndicatedRevenueCents).toBe(0);
+    expect(result.items[0]?.monophaseCstIndicated).toBe(false);
+  });
 });

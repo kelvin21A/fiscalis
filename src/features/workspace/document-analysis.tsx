@@ -46,23 +46,32 @@ export function DocumentAnalysis({
 
       <section
         className={`rounded-md border p-4 ${
-          diagnosis.isOutgoingRevenue
+          diagnosis.isOutgoingRevenue &&
+          (diagnosis.monophaseCstIndicatedRevenueCents > 0 ||
+            diagnosis.icmsStIndicatedRevenueCents > 0)
             ? "border-warning/30 bg-warning-soft"
             : "border-border bg-muted"
         }`}
         aria-label="Diagnóstico tributário preliminar do XML"
       >
         <h3 className="font-semibold">
-          {diagnosis.isOutgoingRevenue
-            ? "Alerta de possível segregação tributária"
-            : "Diagnóstico de receita indisponível"}
+          {!diagnosis.isOutgoingRevenue
+            ? "Diagnóstico de receita indisponível"
+            : diagnosis.monophaseCstIndicatedRevenueCents > 0 ||
+                diagnosis.icmsStIndicatedRevenueCents > 0
+              ? "Alerta de possível segregação tributária"
+              : "Nenhuma evidência confirmada de segregação"}
         </h3>
         {diagnosis.isOutgoingRevenue ? (
           <>
             <p className="mt-1 text-sm">
-              {money(diagnosis.monophaseCstIndicatedRevenueCents)} em itens declaram CST 04
-              simultaneamente para PIS e COFINS; {money(diagnosis.icmsStIndicatedRevenueCents)}{" "}
-              apresentam evidência de ICMS-ST no XML.
+              {diagnosis.monophaseCstIndicatedRevenueCents > 0
+                ? `${money(diagnosis.monophaseCstIndicatedRevenueCents)} em itens declaram CST 04 simultaneamente para PIS e COFINS.`
+                : "Nenhum item declara CST 04 simultaneamente para PIS e COFINS."}
+              {" "}
+              {diagnosis.icmsStIndicatedRevenueCents > 0
+                ? `${money(diagnosis.icmsStIndicatedRevenueCents)} apresentam evidência de ICMS-ST no XML.`
+                : "Nenhum item apresenta evidência de ICMS-ST no XML."}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               São valores de itens para conferência, não economia calculada. O enquadramento depende
